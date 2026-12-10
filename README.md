@@ -17,6 +17,7 @@ There are no accounts. Progress is saved on the device. The only thing that ever
 **Worksheet pages** (for search engines, and for parents who arrive from one)
 - [bunnyland.app/worksheets/](https://bunnyland.app/worksheets/): a plain page per level with a printable sheet and its answers, in all 9 languages (`/zh-cn/worksheets/`, `/fr/worksheets/`, …). No JavaScript needed.
 - "Practice online" opens the app at that level, in that language (`?code=…&lang=fr`).
+- [bunnyland.app/worksheets/times-table-fill-in/](https://bunnyland.app/worksheets/times-table-fill-in/): a 1–9 times table chart with about half the boxes empty (九九乘法表填空) and the full chart as its answer key, in every language too.
 - Made by `npm run build`, together with `sitemap.xml`. Page addresses (`SLUGS` in `src/pages/worksheets.ts`) must never change, because search results link to them.
 
 **Adventure** (meet Rascal, Bunny's mischievous twin)

@@ -6,6 +6,7 @@
  *   /worksheets/                          English index
  *   /worksheets/times-tables-2-5-10/      one level, in English
  *   /zh-cn/worksheets/…                   the same in another language
+ *   /worksheets/times-table-fill-in/      a 1–9 times table chart with boxes to fill in
  *
  * Each sheet uses a fixed seed, so a page shows the same questions on every build.
  * The page's words are in src/i18n/pages.ts, the sheet's in the app's own messages, and the
@@ -14,6 +15,7 @@
 import { activate, format, getLang, LANGS, t, type Lang, type MessageKey, type Params } from '../i18n';
 import { PAGE_MESSAGES, type PageKey } from '../i18n/pages';
 import { encodeCode } from '../lib/codes';
+import { makeRng } from '../lib/rng';
 import { levelOf, LEVELS, opSymbol } from '../lib/generator';
 import type { LevelId, Mode, Question } from '../lib/types';
 import { keyAnswer, makeSheets } from '../lib/worksheet';
@@ -37,10 +39,18 @@ export const SLUGS: Record<LevelId, string> = {
   22: 'addition-past-10-subtraction-within-10',
 };
 
+/** The times table chart to fill in. Never rename it either. */
+export const GRID_SLUG = 'times-table-fill-in';
+
+/** A level's page, or the times table chart's. */
+type PageId = LevelId | 'grid';
+
 export type Page = { path: string; html: string };
 
+const slugOf = (id: PageId) => (id === 'grid' ? GRID_SLUG : SLUGS[id]);
+
 /** Where a page lives, from the site root, ending in "/". English has no language folder. */
-const dirOf = (lang: Lang, level?: LevelId) => `${lang === 'en' ? '' : `${lang.toLowerCase()}/`}worksheets/${level ? `${SLUGS[level]}/` : ''}`;
+const dirOf = (lang: Lang, id?: PageId) => `${lang === 'en' ? '' : `${lang.toLowerCase()}/`}worksheets/${id ? `${slugOf(id)}/` : ''}`;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** For titles and descriptions: without the invisible word joiners t() adds in Chinese, Japanese and Korean. */
@@ -89,17 +99,58 @@ ${questions.map((q, i) => `<div class="ws-q"><span class="n">${i + 1}.</span><sp
 </article>`;
 }
 
-/** Cards linking to each level's page, grouped by mode. */
-function levelCards(lang: Lang, root: string, skip?: LevelId): string {
+/** The times table chart comes right after this level's card. */
+const GRID_AFTER: LevelId = 13;
+
+/** Cards linking to each level's page (and the times table chart), grouped by mode. */
+function levelCards(lang: Lang, root: string, skip?: PageId): string {
   const modes: Mode[] = ['plus', 'all'];
+  const gridCard = `<li><a href="${root}${dirOf(lang, 'grid')}"><b>${px('page.grid')}</b><span>${px('page.grid.tag')} · 7 × 8</span></a></li>`;
   return modes
     .map((mode) => {
       const items = LEVELS.filter((l) => l.mode === mode && l.id !== skip)
-        .map((l) => `<li><a href="${root}${dirOf(lang, l.id)}"><b>${esc(topic(l.id))}</b><span>${tx(`level.${l.id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>`)
+        .map((l) => `<li><a href="${root}${dirOf(lang, l.id)}"><b>${esc(topic(l.id))}</b><span>${tx(`level.${l.id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>${l.id === GRID_AFTER && skip !== 'grid' ? gridCard : ''}`)
         .join('');
       return `<h2>${tx(`mode.${mode}.name` as MessageKey)}</h2><ul class="lv-list">${items}</ul>`;
     })
     .join('\n');
+}
+
+/** The 1–9 times table chart: rows × columns, with `blank[r][c]` marking the boxes left empty. */
+export const GRID_SIZE = 9;
+const GRID_SEED = 2000;
+
+/**
+ * Which boxes of the chart are empty: about half, with 3 to 7 in every row and column so each
+ * line keeps a few answers to lean on. A fixed seed, so the page shows the same chart on every build.
+ */
+export function gridBlanks(seed = GRID_SEED): boolean[][] {
+  const rng = makeRng(seed);
+  const ok = (n: number) => n >= 3 && n <= GRID_SIZE - 2;
+  const range = Array.from({ length: GRID_SIZE }, (_, i) => i);
+  for (;;) {
+    const blank = range.map(() => range.map(() => rng.chance(0.5)));
+    if (range.every((i) => ok(blank[i].filter(Boolean).length) && ok(range.filter((j) => blank[j][i]).length))) return blank;
+  }
+}
+
+function chartHtml(blank?: boolean[][]): string {
+  const nums = Array.from({ length: GRID_SIZE }, (_, i) => i + 1);
+  const head = `<tr><th class="corner">×</th>${nums.map((c) => `<th>${c}</th>`).join('')}</tr>`;
+  const rows = nums.map((r) => `<tr><th>${r}</th>${nums.map((c) => (blank?.[r - 1][c - 1] ? '<td class="blank"></td>' : `<td>${r * c}</td>`)).join('')}</tr>`);
+  return `<table class="ws-chart">${head}${rows.join('')}</table>`;
+}
+
+function gridSheetHtml(): string {
+  return `<article class="sheet-paper ws-page">
+<header class="ws-head"><div><p class="ws-title">${tx('app.name')} 🐰</p><p class="ws-sub">${px('page.grid')}</p></div>
+<div class="ws-lines"><span>${tx('ws.name')} ____________________</span><span>${tx('ws.date')} ____________</span></div></header>
+${chartHtml(gridBlanks())}
+<p class="ws-how">${px('page.grid.how')}</p>
+</article>
+<article class="sheet-paper ws-answers"><p class="ws-title">${tx('ws.answers')}</p>
+${chartHtml()}
+</article>`;
 }
 
 const PAGE_CSS = `
@@ -126,9 +177,17 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 .fresh { font-size: 17px; margin-top: 20px; }
 .page-foot { margin-top: 40px; font-size: 15px; color: var(--ink-soft); text-align: center; }
 .page .ws-title { margin: 0; }
+.ws-chart { border-collapse: collapse; margin: 8px auto 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ws-chart :is(th, td) { width: 2.4em; height: 2.4em; text-align: center; border: 2px solid #555; }
+.ws-chart th { background: #FDE4EC; }
+.ws-chart th.corner { background: #D9668A; color: #fff; }
+.ws-answers .ws-chart td { color: #B0456A; }
+.ws-how { text-align: center; font-size: 16px; color: #555; margin-top: 14px; }
+@media (max-width: 520px) { .ws-chart { font-size: 16px; } .ws-chart :is(th, td) { width: 2em; height: 2em; } }
+@media print { .ws-chart :is(th, td) { width: 2.8em; height: 2.8em; } .ws-chart th, .ws-chart th.corner { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 `;
 
-type Shell = { lang: Lang; level?: LevelId; title: string; description: string; body: string; css: string[]; data: unknown[] };
+type Shell = { lang: Lang; level?: PageId; title: string; description: string; body: string; css: string[]; data: unknown[] };
 
 function shell({ lang, level, title, description, body, css, data }: Shell): string {
   const dir = dirOf(lang, level);
@@ -226,6 +285,57 @@ ${levelCards(lang, root, level)}
   return { path: `${dir}index.html`, html: shell({ lang, level, title, description, body, css, data }) };
 }
 
+/** The times table chart to fill in, with the full chart as its answer key. */
+function gridPage(lang: Lang, css: string[]): Page {
+  const dir = dirOf(lang, 'grid');
+  const root = '../'.repeat(dir.split('/').length - 1);
+  const name = p('page.grid');
+  const desc = p('page.grid.desc');
+  const h1 = p('page.h1', { topic: name });
+  // "Practice online" opens the app at the times tables up to 10.
+  const code = encodeCode({ adventure: false, level: GRID_AFTER, length: QUESTIONS, seed: seedFor(GRID_AFTER) });
+  const play = `${root}?code=${encodeURIComponent(code)}&amp;lang=${lang}`;
+  const indexUrl = `${SITE}/${dirOf(lang)}`;
+  const body = `<div class="no-print">
+<nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
+<h1>${esc(h1)}</h1>
+<p class="lead">${esc(desc)}</p>
+<p class="lead">${px('page.grid.intro')}</p>
+<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
+</div>
+${gridSheetHtml()}
+<section class="no-print">
+<h2>${px('page.more')}</h2>
+${levelCards(lang, root, 'grid')}
+</section>`;
+  const data = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'LearningResource',
+      name: plain(h1),
+      description: plain(desc),
+      learningResourceType: 'Worksheet',
+      educationalUse: 'Practice',
+      typicalAgeRange: '6-9',
+      isAccessibleForFree: true,
+      inLanguage: lang,
+      url: `${SITE}/${dir}`,
+      provider: { '@type': 'Organization', name: 'Bunny Math', url: `${SITE}/` },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: plain(p('page.all')), item: indexUrl },
+        { '@type': 'ListItem', position: 2, name: plain(name), item: `${SITE}/${dir}` },
+      ],
+    },
+  ];
+  const title = p('page.title', { topic: name });
+  const description = `${desc}${/^(zh|ja)/.test(lang) ? '' : ' '}${p('page.grid.meta')}`;
+  return { path: `${dir}index.html`, html: shell({ lang, level: 'grid', title, description, body, css, data }) };
+}
+
 function indexPage(lang: Lang, css: string[]): Page {
   const dir = dirOf(lang);
   const root = '../'.repeat(dir.split('/').length - 1);
@@ -255,7 +365,7 @@ export function worksheetPages(css: string[]): Page[] {
   try {
     return LANGS.flatMap(({ id }) => {
       activate(id);
-      return [indexPage(id, css), ...LEVELS.map((l) => levelPage(id, l.id, css))];
+      return [indexPage(id, css), ...LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css)];
     });
   } finally {
     activate(before);
@@ -264,7 +374,7 @@ export function worksheetPages(css: string[]): Page[] {
 
 /** sitemap.xml: the app's home page and every worksheet page, each with its translations. */
 export function sitemap(): string {
-  const levels: (LevelId | undefined)[] = [undefined, ...LEVELS.map((l) => l.id)];
+  const levels: (PageId | undefined)[] = [undefined, ...LEVELS.map((l) => l.id), 'grid'];
   const urls = levels.flatMap((level) =>
     LANGS.map((l) => {
       const alts = LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.id}" href="${SITE}/${dirOf(a.id, level)}"/>`).join('\n');
