@@ -845,6 +845,9 @@ h1, h2, p { margin: 0; }
 .print-bar .length { margin: 0 8px; flex-wrap: wrap; row-gap: 6px; } /* the page buttons drop below the label if they don't fit */
 .print-bar .length > span { white-space: nowrap; } /* not "ペー / ジ" */
 .print-bar .puffy { min-height: 52px; padding: 6px 20px; font-size: 19px; }
+/* The chart link sits apart, at the bar's far end: it opens another sheet, not this one. */
+.print-bar .chart-link { margin-left: auto; display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+.print-bar .chart-link:focus-visible { outline: 4px solid var(--lilac); outline-offset: 3px; }
 .sheet-paper {
   background: #fff; color: #222;
   max-width: 800px; width: 100%; margin: 0 auto;

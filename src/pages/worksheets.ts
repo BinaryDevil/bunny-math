@@ -15,6 +15,7 @@
 import { activate, format, getLang, LANGS, t, type Lang, type MessageKey, type Params } from '../i18n';
 import { PAGE_MESSAGES, type PageKey } from '../i18n/pages';
 import { encodeCode } from '../lib/codes';
+import { GRID_SLUG, worksheetDir } from '../lib/pagePaths';
 import { makeRng } from '../lib/rng';
 import { levelOf, LEVELS, opSymbol } from '../lib/generator';
 import type { LevelId, Mode, Question } from '../lib/types';
@@ -39,8 +40,8 @@ export const SLUGS: Record<LevelId, string> = {
   22: 'addition-past-10-subtraction-within-10',
 };
 
-/** The times table chart to fill in. Never rename it either. */
-export const GRID_SLUG = 'times-table-fill-in';
+/** The times table chart to fill in. Never rename it either (it lives in src/lib/pagePaths.ts, for the app's link to it). */
+export { GRID_SLUG };
 
 /** A level's page, or the times table chart's. */
 type PageId = LevelId | 'grid';
@@ -50,7 +51,7 @@ export type Page = { path: string; html: string };
 const slugOf = (id: PageId) => (id === 'grid' ? GRID_SLUG : SLUGS[id]);
 
 /** Where a page lives, from the site root, ending in "/". English has no language folder. */
-const dirOf = (lang: Lang, id?: PageId) => `${lang === 'en' ? '' : `${lang.toLowerCase()}/`}worksheets/${id ? `${slugOf(id)}/` : ''}`;
+const dirOf = (lang: Lang, id?: PageId) => `${worksheetDir(lang)}${id ? `${slugOf(id)}/` : ''}`;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** For titles and descriptions: without the invisible word joiners t() adds in Chinese, Japanese and Korean. */

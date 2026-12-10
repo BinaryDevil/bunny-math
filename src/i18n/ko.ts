@@ -184,6 +184,7 @@ export const ko: Messages = {
   'ws.pages': '쪽수',
   'ws.new': '🔄 새 문제',
   'ws.print': '🖨️ 인쇄',
+  'ws.chart': '🔢 구구단 표 빈칸 채우기',
   'ws.pageOf': '{n}쪽 중 {p}쪽',
   'ws.name': '이름:',
   'ws.date': '날짜:',

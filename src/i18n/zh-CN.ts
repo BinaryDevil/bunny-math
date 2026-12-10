@@ -180,6 +180,7 @@ export const zhCN: Messages = {
   'ws.pages': '页数',
   'ws.new': '🔄 换一批题',
   'ws.print': '🖨️ 打印',
+  'ws.chart': '🔢 九九乘法表填空',
   'ws.pageOf': '第{p}页，共{n}页',
   'ws.name': '姓名：',
   'ws.date': '日期：',

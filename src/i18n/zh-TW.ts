@@ -180,6 +180,7 @@ export const zhTW: Messages = {
   'ws.pages': '頁數',
   'ws.new': '🔄 換一批題目',
   'ws.print': '🖨️ 列印',
+  'ws.chart': '🔢 九九乘法表填空',
   'ws.pageOf': '第{p}頁，共{n}頁',
   'ws.name': '姓名：',
   'ws.date': '日期：',

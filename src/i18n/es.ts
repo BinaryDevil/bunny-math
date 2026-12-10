@@ -180,6 +180,7 @@ export const es: Messages = {
   'ws.pages': 'Páginas',
   'ws.new': '🔄 Preguntas nuevas',
   'ws.print': '🖨️ Imprimir',
+  'ws.chart': '🔢 Tabla de multiplicar para completar',
   'ws.pageOf': 'Página {p} de {n}',
   'ws.name': 'Nombre:',
   'ws.date': 'Fecha:',

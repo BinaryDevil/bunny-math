@@ -181,6 +181,7 @@ export const fr: Messages = {
   'ws.pages': 'Pages',
   'ws.new': '🔄 Nouvelles questions',
   'ws.print': '🖨️ Imprimer',
+  'ws.chart': '🔢 Table de multiplication à compléter',
   'ws.pageOf': 'Page {p} sur {n}',
   'ws.name': 'Nom :',
   'ws.date': 'Date :',
