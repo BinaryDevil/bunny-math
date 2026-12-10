@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'preact/hooks';
-import { t, useT } from '../i18n';
+import { useContext, useMemo, useState } from 'preact/hooks';
+import { LangContext, t, useT } from '../i18n';
 import { levelOf, opSymbol } from '../lib/generator';
 import { randomSeed } from '../lib/rng';
+import { GRID_SLUG, worksheetDir } from '../lib/pagePaths';
 import { keyAnswer, makeSheets } from '../lib/worksheet';
 import type { LevelId, Question } from '../lib/types';
 
@@ -55,6 +56,7 @@ function PrintedQuestion({ q }: { q: Question }) {
  */
 export function Worksheet({ level, count, onBack }: { level: LevelId; count: number; onBack: () => void }) {
   useT();
+  const lang = useContext(LangContext);
   const [seed, setSeed] = useState(randomSeed);
   const [pageCount, setPageCount] = useState(1);
   const pages = useMemo(() => makeSheets(level, count, pageCount, seed), [level, count, pageCount, seed]);
@@ -82,6 +84,10 @@ export function Worksheet({ level, count, onBack }: { level: LevelId; count: num
         <button class="puffy berry" onClick={() => print()}>
           {t('ws.print')}
         </button>
+        {/* Another kind of sheet: the times table chart to fill in, a static page in the same language. */}
+        <a class="puffy lilac chart-link" href={`./${worksheetDir(lang)}${GRID_SLUG}/`}>
+          {t('ws.chart')}
+        </a>
       </div>
 
       {pages.map((questions, p) => (

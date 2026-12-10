@@ -199,6 +199,7 @@ export const en = {
   'ws.pages': 'Pages',
   'ws.new': '🔄 New questions',
   'ws.print': '🖨️ Print',
+  'ws.chart': '🔢 Times table chart fill-in',
   'ws.pageOf': 'Page {p} of {n}',
   'ws.name': 'Name:',
   'ws.date': 'Date:',

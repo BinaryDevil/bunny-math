@@ -181,6 +181,7 @@ export const ja: Messages = {
   'ws.pages': 'ページ',
   'ws.new': '🔄 あたらしい もんだい',
   'ws.print': '🖨️ いんさつ',
+  'ws.chart': '🔢 九九の表 穴うめ',
   'ws.pageOf': '{p}/{n}ページ',
   'ws.name': 'なまえ：',
   'ws.date': 'ひづけ：',
