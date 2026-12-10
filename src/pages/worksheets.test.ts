@@ -4,7 +4,7 @@ import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { QUESTIONS, SITE, sitemap, SLUGS, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, QUESTIONS, SITE, sitemap, SLUGS, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
@@ -31,8 +31,10 @@ describe('page translations', () => {
 });
 
 describe('worksheet pages', () => {
-  it('makes an index and one page per level, in every language', () => {
-    expect(pages).toHaveLength(LANGS.length * (LEVELS.length + 1));
+  it('makes an index, one page per level and the times table chart, in every language', () => {
+    expect(pages).toHaveLength(LANGS.length * (LEVELS.length + 2));
+    expect(byPath.has(`zh-tw/worksheets/${GRID_SLUG}/index.html`)).toBe(true);
+    expect(Object.values(SLUGS)).not.toContain(GRID_SLUG);
     expect(byPath.has('worksheets/index.html')).toBe(true);
     expect(byPath.has('worksheets/times-tables-2-5-10/index.html')).toBe(true);
     expect(byPath.has('zh-cn/worksheets/times-tables-2-5-10/index.html')).toBe(true);
@@ -44,7 +46,7 @@ describe('worksheet pages', () => {
   });
 
   it('prints 20 questions and 20 answers', () => {
-    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html'))) {
+    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html') && !p.path.includes(GRID_SLUG))) {
       const d = doc(path);
       expect(d.querySelectorAll('.ws-q'), path).toHaveLength(QUESTIONS);
       expect(d.querySelectorAll('.ws-key li'), path).toHaveLength(QUESTIONS);
@@ -97,6 +99,44 @@ describe('worksheet pages', () => {
       expect(byPath.get(`ja/worksheets/${slug}/index.html`)).toContain('"typicalAgeRange":"4-6"');
     }
     expect(byPath.get('worksheets/times-tables-2-5-10/index.html')).toContain('"typicalAgeRange":"6-9"');
+  });
+
+  it('prints a 1–9 times table chart with about half its boxes to fill in, and the full chart as answers', () => {
+    const d = doc(`zh-tw/worksheets/${GRID_SLUG}/index.html`);
+    const [sheet, key] = d.querySelectorAll('.ws-chart');
+    const cells = (t: Element) => [...t.querySelectorAll('tr')].slice(1).map((tr) => [...tr.querySelectorAll('td')]);
+    const sheetCells = cells(sheet);
+    expect(sheetCells).toHaveLength(GRID_SIZE);
+    cells(key).forEach((row, r) => row.forEach((td, c) => expect(td.textContent).toBe(String((r + 1) * (c + 1)))));
+    sheetCells.forEach((row, r) => {
+      expect(row).toHaveLength(GRID_SIZE);
+      const empty = row.filter((td) => td.classList.contains('blank'));
+      expect(empty.length).toBeGreaterThanOrEqual(3);
+      expect(empty.length).toBeLessThanOrEqual(GRID_SIZE - 2);
+      for (const [c, td] of row.entries()) expect(td.textContent).toBe(td.classList.contains('blank') ? '' : String((r + 1) * (c + 1)));
+    });
+    for (let c = 0; c < GRID_SIZE; c++) {
+      const empty = sheetCells.filter((row) => row[c].classList.contains('blank')).length;
+      expect(empty).toBeGreaterThanOrEqual(3);
+      expect(empty).toBeLessThanOrEqual(GRID_SIZE - 2);
+    }
+    expect(gridBlanks()).toEqual(gridBlanks());
+  });
+
+  it('uses the words parents in Taiwan search for', () => {
+    const chart = doc(`zh-tw/worksheets/${GRID_SLUG}/index.html`);
+    expect(chart.title).toBe('九九乘法表填空練習題 – 免費下載列印，附答案');
+    expect(chart.querySelector('h1')!.textContent).toContain('九九乘法表填空');
+    expect(doc('zh-tw/worksheets/index.html').title).toContain('練習題下載');
+    expect(doc('zh-tw/worksheets/times-tables-up-to-10/index.html').querySelector('meta[name=description]')!.getAttribute('content')).toContain('下載列印');
+  });
+
+  it('lists the times table chart after the times tables up to 10, and not on its own page', () => {
+    const hrefs = (path: string) => [...doc(path).querySelectorAll('.lv-list a')].map((a) => a.getAttribute('href')!);
+    const index = hrefs('worksheets/index.html');
+    const at = index.findIndex((h) => h.endsWith('/times-tables-up-to-10/'));
+    expect(index[at + 1]).toBe(`../worksheets/${GRID_SLUG}/`);
+    expect(hrefs(`worksheets/${GRID_SLUG}/index.html`).filter((h) => h.includes(GRID_SLUG))).toHaveLength(0);
   });
 
   it('shows the same questions on every build', () => {
