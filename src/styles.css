@@ -865,6 +865,7 @@ h1, h2, p { margin: 0; }
 .ws-q .box.circle { min-width: 1.3em; border-radius: 50%; }
 .ws-q .story { font-size: 18px; font-weight: 600; display: block; margin: 0; }
 @media screen and (max-width: 560px) {
+  .print-bar .chart-link { margin-left: 0; } /* on its own row it lines up with the buttons above */
   .sheet-paper { padding: 20px 16px; }
   .ws-grid { grid-template-columns: 1fr; }
   .ws-head { flex-direction: column; align-items: flex-start; }
