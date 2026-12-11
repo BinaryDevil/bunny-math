@@ -17,3 +17,12 @@ binding = "DB"
 database_name = "bunny-collection"
 database_id = "90b20c30-39c3-46f4-b32b-8d3a2da1f04b"
 migrations_dir = "migrations"
+
+# Bursts of writes (new players, run tickets, runs, renames) from one internet address. Counted per
+# Cloudflare location, so it is a rough cap; the daily counts in the database are the firm ones.
+# A class of 30 starting together stays well inside it. namespace_id is any number not used by
+# another rate limiter on the same Cloudflare account.
+[[ratelimits]]
+name = "WRITE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }

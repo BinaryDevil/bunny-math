@@ -67,7 +67,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/stat
 
 The build uses relative paths, so it also works under a sub-path like `bunnyland.app/math/`.
 
-**The leaderboard server** (`worker/`) is a separate Worker and is deployed by hand: see [worker/README.md](worker/README.md). The app finds it through `VITE_LEADERBOARD_URL` in `.env.production`.
+**The leaderboard server** (`worker/`) is a separate Worker. Cloudflare deploys it on every push to `main` too, with its own tests and database migrations first: see [worker/README.md](worker/README.md). The app finds it through `VITE_LEADERBOARD_URL` in `.env.production`.
 
 **Checks:** the `Checks` workflow (`.github/workflows/ci.yml`) runs the app's and the leaderboard server's tests on every PR and on `main`.
 

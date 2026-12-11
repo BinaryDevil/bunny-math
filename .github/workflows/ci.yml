@@ -1,7 +1,7 @@
 name: Checks
 
-# Runs on every PR and on main. Cloudflare's own build (which deploys the site) only
-# covers the app, so this is what tests the leaderboard server in worker/.
+# Runs on every PR and on main, so a PR shows its test results before it is merged.
+# Cloudflare's builds run the same tests again before they deploy the site and the server.
 on:
   pull_request:
   push:

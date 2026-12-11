@@ -13,10 +13,10 @@ Run both before calling a change done. The `Checks` workflow runs the same on ev
 
 ## Shared code
 
-The server in `worker/` imports `src/lib/names.ts`, `src/lib/carrots.ts` and `src/lib/types.ts`. A change to any of them is a server change too: run the server checks, and redeploy it by hand (`cd worker && npm run deploy`), because only the site deploys on push.
+The server in `worker/` imports `src/lib/names.ts`, `src/lib/carrots.ts` and `src/lib/types.ts`. A change to any of them is a server change too: run the server checks too.
 
 ## Deploying
 
-A push to `main` deploys the site to bunnyland.app through Cloudflare Workers Builds. Branches and PRs get a preview build, reported as the `Workers Builds: bunnyland` check. `npm run deploy` uploads the working tree as it stands, uncommitted edits included, so commit first and let `main` deploy.
+A push to `main` deploys both the site (bunnyland.app) and the leaderboard server (api.bunnyland.app) through Cloudflare Workers Builds. Each runs its own tests first and deploys nothing if they fail; the server's `npm run deploy` also applies new files in `worker/migrations/` before the new code goes live, so a migration always lands first. Branches and PRs get a preview build, reported as the `Workers Builds: bunnyland` check. `npm run deploy` uploads the working tree as it stands, uncommitted edits included, so commit first and let `main` deploy.
 
 In `wrangler.toml`, top-level keys like `routes` go above the first `[table]`, or TOML files them under that table.
