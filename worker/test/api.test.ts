@@ -2,7 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NAME_ADJECTIVES, NAME_NOUNS, nameText } from '../../src/lib/names';
 import { maxRunCarrots } from '../../src/lib/carrots';
-import { call, ORIGIN, postRun, register, rename, resetDb, type Player } from './helpers';
+import { call, ORIGIN, PLAY_MS, postRun, register, rename, resetDb, startRun, type Player } from './helpers';
 
 beforeEach(resetDb);
 
@@ -173,7 +173,7 @@ describe('POST /runs', () => {
   });
 
   it('turns away bad runs', async () => {
-    const good = { runId: crypto.randomUUID(), playerId: p.id, code: 'ABC123', level: 3, carrots: 10 };
+    const good = { runId: await startRun(p, Date.now() - PLAY_MS), playerId: p.id, code: 'ABC123', level: 3, carrots: 10 };
     const bad = [
       { ...good, carrots: maxRunCarrots(3) + 1 },
       { ...good, carrots: -1 },
@@ -199,14 +199,14 @@ describe('POST /runs', () => {
   });
 
   it('stores the share code', async () => {
-    const runId = crypto.randomUUID();
+    const runId = await startRun(p, Date.now() - PLAY_MS);
     await postRun(p, 5, { runId, code: 'L3-ABCD' });
     const row = await env.DB.prepare('SELECT * FROM runs WHERE run_id = ?').bind(runId).first();
     expect(row).toMatchObject({ player_id: p.id, code: 'L3-ABCD', level: 1, carrots: 5 });
   });
 
   it('counts a repeated runId once and answers the same', async () => {
-    const runId = crypto.randomUUID();
+    const runId = await startRun(p, Date.now() - PLAY_MS);
     const first = await postRun(p, 20, { runId });
     const again = await postRun(p, 20, { runId });
     const upper = await postRun(p, 20, { runId: runId.toUpperCase() });
@@ -219,7 +219,7 @@ describe('POST /runs', () => {
   });
 
   it('counts a runId once even when both copies arrive at the same time', async () => {
-    const runId = crypto.randomUUID();
+    const runId = await startRun(p, Date.now() - PLAY_MS);
     const results = await Promise.all([postRun(p, 20, { runId }), postRun(p, 20, { runId }), postRun(p, 20, { runId })]);
     for (const r of results) expect(r.status).toBe(200);
     expect((await call('GET', `/leaderboard?player=${p.id}`)).json.me.total).toBe(20);
@@ -227,7 +227,7 @@ describe('POST /runs', () => {
 
   it("won't let a runId be reused by another player", async () => {
     const other = await register();
-    const runId = crypto.randomUUID();
+    const runId = await startRun(p, Date.now() - PLAY_MS);
     await postRun(p, 20, { runId });
     const res = await postRun(other, 20, { runId });
     expect(res.status).toBe(409);
@@ -252,7 +252,7 @@ describe('POST /runs', () => {
 
   it('allows 40 runs in a rolling 24 hours', async () => {
     const t0 = 1_800_000_000_000;
-    const firstRunId = crypto.randomUUID();
+    const firstRunId = await startRun(p, t0 - PLAY_MS);
     await postRun(p, 1, { runId: firstRunId, now: t0 });
     for (let i = 1; i < 40; i++) expect((await postRun(p, 1, { now: t0 + i * 60_000 })).status).toBe(200);
 
@@ -460,10 +460,16 @@ describe('everything else', () => {
     const res = await exports.default.fetch('https://leaderboard.test/players', { method: 'POST', body: '{}' });
     expect(res.status).toBe(201);
     const p = (await res.json()) as Player;
+    const auth = { Authorization: `Bearer ${p.secret}`, 'Content-Type': 'application/json' };
+    const start = await exports.default.fetch('https://leaderboard.test/runs/start', { method: 'POST', headers: auth, body: JSON.stringify({ playerId: p.id }) });
+    expect(start.status).toBe(201);
+    const { runId } = (await start.json()) as { runId: string };
+    // As if the run had been played for a few minutes since.
+    await env.DB.prepare('UPDATE run_tickets SET created_at = created_at - ?1 WHERE run_id = ?2').bind(PLAY_MS, runId).run();
     const run = await exports.default.fetch('https://leaderboard.test/runs', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${p.secret}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ runId: crypto.randomUUID(), playerId: p.id, code: 'X', level: 2, carrots: 9 }),
+      headers: auth,
+      body: JSON.stringify({ runId, playerId: p.id, code: 'X', level: 2, carrots: 9 }),
     });
     expect(await run.json()).toEqual({ total: 9, rank: 1 });
   });

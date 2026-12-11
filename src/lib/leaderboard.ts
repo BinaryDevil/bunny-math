@@ -6,6 +6,12 @@
  * device. Finished runs wait in a queue until the server has them, so a run played offline
  * still counts once the device is back online. Every run has its own id, so sending it twice
  * counts once.
+ *
+ * That id is a ticket from the server, fetched when an Adventure starts (or ahead of time, right
+ * after the last run). The server only counts a run under a ticket it handed out long enough
+ * before for the carrots claimed, so a script can't post a top score in an instant. A run with no
+ * ticket (offline from start to finish, with none fetched ahead) still counts on this device, just
+ * not on the leaderboard.
  */
 import { isValidName, type PlayerName } from './names';
 import type { LevelId } from './types';
@@ -15,11 +21,13 @@ export const leaderboardOn = () => !!BASE;
 
 const PLAYER_KEY = 'bunny-math:player';
 const QUEUE_KEY = 'bunny-math:runs';
+const TICKET_KEY = 'bunny-math:ticket';
 
 export type Player = { id: string; secret: string; name: PlayerName; lastRank?: number };
 export type Entry = { rank: number; display: string; total: number };
 export type Board = { top: Entry[]; me: Entry | null; near: Entry[] };
 type QueuedRun = { runId: string; code: string; level: LevelId; carrots: number };
+type Ticket = { playerId: string; runId: string };
 
 function read<T>(key: string): T | null {
   try {
@@ -50,6 +58,7 @@ function forget(player: Player) {
   if (savedPlayer()?.id !== player.id) return;
   try {
     localStorage.removeItem(PLAYER_KEY);
+    localStorage.removeItem(TICKET_KEY);
   } catch {
     // Storage blocked: nothing saved to drop.
   }
@@ -104,6 +113,52 @@ const newRunId = () =>
         return (c === 'x' ? r : (r & 3) | 8).toString(16);
       });
 
+/** The saved ticket for this device's player, if there is one. */
+function savedTicket(): Ticket | null {
+  const t = read<Ticket>(TICKET_KEY);
+  const p = savedPlayer();
+  return t && p && t.playerId === p.id && typeof t.runId === 'string' ? t : null;
+}
+
+let fetchingTicket: Promise<void> | null = null;
+
+/**
+ * Makes sure a ticket for the next run is saved, fetching one if needed. Call it when an
+ * Adventure starts: the run keeps whatever ticket is saved when it finishes. Never throws.
+ */
+export function prepareRun(): Promise<void> {
+  if (!leaderboardOn() || savedTicket()) return Promise.resolve();
+  fetchingTicket ??= ensurePlayer()
+    .then(async (player) => {
+      if (!player) return;
+      const { status, body } = await call<{ runId: string }>('/runs/start', {
+        method: 'POST',
+        secret: player.secret,
+        body: JSON.stringify({ playerId: player.id }),
+      });
+      if (status === 201 && body && typeof body.runId === 'string') write(TICKET_KEY, { playerId: player.id, runId: body.runId });
+      // A server from before tickets (the site can go live a little before it): any new id will do there.
+      else if (status === 404) write(TICKET_KEY, { playerId: player.id, runId: newRunId() });
+      else if (status === 401) forget(player);
+    })
+    .catch(() => {})
+    .finally(() => (fetchingTicket = null));
+  return fetchingTicket;
+}
+
+/** Takes the saved ticket for a finished run, so the next run gets a new one. */
+function takeTicket(): Ticket | null {
+  const t = savedTicket();
+  if (t) {
+    try {
+      localStorage.removeItem(TICKET_KEY);
+    } catch {
+      // Storage blocked: the server turns a used ticket's second run into a repeat of the first.
+    }
+  }
+  return t;
+}
+
 export type Posted = { total: number; rank: number; was?: number };
 
 /**
@@ -112,8 +167,14 @@ export type Posted = { total: number; rank: number; was?: number };
  */
 export async function submitRun(run: { code: string; level: LevelId; carrots: number }): Promise<Posted | null> {
   if (!leaderboardOn()) return null;
-  if (run.carrots > 0) write(QUEUE_KEY, [...queued(), { ...run, runId: newRunId() }]);
-  return flush();
+  if (run.carrots > 0) {
+    const ticket = takeTicket();
+    if (ticket) write(QUEUE_KEY, [...queued(), { ...run, runId: ticket.runId }]);
+  }
+  const posted = await flush();
+  // Fetch the next run's ticket now, while online, so a run played offline later still counts.
+  void prepareRun();
+  return posted;
 }
 
 const queued = () => (read<QueuedRun[]>(QUEUE_KEY) ?? []).filter((r) => r && typeof r.runId === 'string').slice(-40);

@@ -11,12 +11,30 @@ export interface Env {
   DB: D1Database;
   /** Sites allowed to call from a browser, comma-separated. Set in wrangler.toml; unset allows none. */
   ALLOWED_ORIGINS?: string;
+  /** Cloudflare's rate limiter for bursts of writes from one address (see wrangler.toml). Optional: without it, only the daily counts apply. */
+  WRITE_LIMIT?: RateLimit;
 }
 
 const NAME_TRIES = 10;
 const MAX_CODE_LENGTH = 32;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LEVELS = new Set(Object.keys(LEVEL_TIER).map(Number));
+
+/** New players one internet address can make in a day. A school or a big household shares one address, so this is generous. */
+export const PLAYERS_PER_IP_PER_DAY = 50;
+/** Runs one internet address can post in a day: 10 players' full daily allowance. */
+export const RUNS_PER_IP_PER_DAY = 10 * db.RUNS_PER_DAY;
+
+/**
+ * The shortest time, from its ticket to posting it, that a run claiming the most carrots its
+ * level allows must have taken. A top run needs at least 30 right answers (15 meadow questions
+ * and up to 5 hits on Rascal in each of 3 showdowns), and 2 seconds an answer is faster than
+ * any child plays. Runs with fewer carrots need proportionally less, so a short lost run still counts.
+ */
+export const FULL_RUN_MS = 60_000;
+
+/** How long a run claiming `carrots` at `level` must have taken at least. */
+export const minRunMs = (level: LevelId, carrots: number) => Math.ceil((FULL_RUN_MS * carrots) / maxRunCarrots(level));
 
 type Options = { now?: number };
 
@@ -41,10 +59,14 @@ async function route(request: Request, env: Env, now: number): Promise<Response>
   const method = request.method;
 
   if (method === 'OPTIONS') return new Response(null, { status: 204 });
+  if (method !== 'GET' && method !== 'HEAD' && !(await withinBurst(request, env))) {
+    return json(429, { error: 'slow_down' }, { 'Retry-After': '60' });
+  }
 
   if (path === '/health') return only(method, ['GET'], () => json(200, { ok: true }));
   if (path === '/players') return only(method, ['POST'], () => register(request, env, now));
   if (path === '/runs') return only(method, ['POST'], () => postRun(request, env, now));
+  if (path === '/runs/start') return only(method, ['POST'], () => startRun(request, env, now));
   if (path === '/leaderboard') return only(method, ['GET'], () => getLeaderboard(url, env));
 
   const rename = path.match(/^\/players\/([^/]+)\/name$/);
@@ -64,6 +86,9 @@ function only(method: string, allowed: string[], handler: () => Promise<Response
 async function register(request: Request, env: Env, now: number): Promise<Response> {
   const body = await readJson(request);
   if (body === BAD_JSON) return json(400, { error: 'bad_json' });
+  const day = dayOf(now);
+  if (!(await withinDaily(request, env, 'players', day, PLAYERS_PER_IP_PER_DAY))) return json(429, { error: 'too_many_players' });
+  await db.tidy(env.DB, now, day);
 
   const id = crypto.randomUUID();
   const secret = randomSecret();
@@ -105,6 +130,18 @@ async function setName(request: Request, env: Env, id: string): Promise<Response
   return json(200, { name, display: nameText(name) });
 }
 
+/** POST /runs/start: a ticket (the run id to post it under) for the player's next run. */
+async function startRun(request: Request, env: Env, now: number): Promise<Response> {
+  const body = await readJson(request);
+  if (body === BAD_JSON) return json(400, { error: 'bad_json' });
+  const playerId = isObject(body) ? body.playerId : undefined;
+  if (typeof playerId !== 'string' || playerId.length === 0 || playerId.length > 64) return json(400, { error: 'bad_player' });
+  if (!(await authorized(request, env, playerId))) return json(401, { error: 'unauthorized' });
+  const runId = crypto.randomUUID();
+  await db.insertTicket(env.DB, { runId, playerId, now });
+  return json(201, { runId });
+}
+
 /** POST /runs: add a finished run's carrots to the player's total. */
 async function postRun(request: Request, env: Env, now: number): Promise<Response> {
   const body = await readJson(request);
@@ -116,6 +153,13 @@ async function postRun(request: Request, env: Env, now: number): Promise<Respons
   // A repeat of a run we already have: count it once, answer as before.
   const owner = await db.runOwner(env.DB, run.runId);
   if (owner !== null && owner !== run.playerId) return json(409, { error: 'run_id_taken' });
+  if (owner === null) {
+    // A new run needs this player's ticket, old enough for the carrots it claims.
+    const t = await db.ticket(env.DB, run.runId);
+    if (!t || t.playerId !== run.playerId || now - t.createdAt > db.TICKET_MAX_AGE_MS) return json(400, { error: 'no_ticket' });
+    if (now - t.createdAt < minRunMs(run.level, run.carrots)) return json(400, { error: 'too_fast' });
+    if (!(await withinDaily(request, env, 'runs', dayOf(now), RUNS_PER_IP_PER_DAY))) return json(429, { error: 'too_many_runs' });
+  }
   if (owner === null && !(await db.insertRun(env.DB, { ...run, now }))) {
     // Not stored: either the same run just arrived twice at once, or the player is over the limit.
     const raced = await db.runOwner(env.DB, run.runId);
@@ -158,6 +202,33 @@ function parseRun(body: unknown): Run | null {
   if (!Number.isInteger(carrots) || (carrots as number) < 0 || (carrots as number) > maxRunCarrots(level as LevelId)) return null;
   return { runId: runId.toLowerCase(), playerId, code, level: level as LevelId, carrots: carrots as number };
 }
+
+// ---- Limits per internet address ----
+
+export const dayOf = (now: number) => Math.floor(now / db.DAY_MS);
+
+/**
+ * The caller's address, as Cloudflare saw it. Cloudflare always sets this header on real
+ * requests and a caller can't change it; it is only missing in tests and local runs, which skip the limits.
+ */
+const ipOf = (request: Request) => request.headers.get('CF-Connecting-IP');
+
+/** False if this address has sent too many writes in the last minute (Cloudflare's rate limiter). */
+async function withinBurst(request: Request, env: Env): Promise<boolean> {
+  const ip = ipOf(request);
+  if (!ip || !env.WRITE_LIMIT) return true;
+  return (await env.WRITE_LIMIT.limit({ key: ip })).success;
+}
+
+/** Counts one more of `kind` today for this address, and says whether that is still within `limit`. */
+async function withinDaily(request: Request, env: Env, kind: string, day: number, limit: number): Promise<boolean> {
+  const ip = ipOf(request);
+  if (!ip) return true;
+  return db.bumpCount(env.DB, await ipKey(kind, day, ip), day, limit);
+}
+
+/** The ip_counts key for one kind of count, one day and one address. Exported for tests. */
+export const ipKey = (kind: string, day: number, ip: string) => sha256(`${kind}|${day}|${ip}`);
 
 // ---- Auth ----
 

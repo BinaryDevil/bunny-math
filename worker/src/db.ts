@@ -66,25 +66,75 @@ export async function runOwner(db: D1Database, runId: string): Promise<string | 
   return row?.player_id ?? null;
 }
 
+/** How many unused tickets a player can hold at once (a second tab, or one fetched ahead). */
+export const LIVE_TICKETS = 3;
+/** An unused ticket is dropped after this long. */
+export const TICKET_MAX_AGE_MS = 30 * DAY_MS;
+
+/** Hands out a ticket for the player's next run, dropping their oldest beyond LIVE_TICKETS. */
+export async function insertTicket(db: D1Database, t: { runId: string; playerId: string; now: number }): Promise<void> {
+  await db.batch([
+    db.prepare('INSERT INTO run_tickets (run_id, player_id, created_at) VALUES (?1, ?2, ?3)').bind(t.runId, t.playerId, t.now),
+    db
+      .prepare(
+        `DELETE FROM run_tickets WHERE player_id = ?1 AND run_id NOT IN
+           (SELECT run_id FROM run_tickets WHERE player_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT ?2)`,
+      )
+      .bind(t.playerId, LIVE_TICKETS),
+  ]);
+}
+
+/** A ticket's owner and when it was handed out, or null if there is no such ticket. */
+export async function ticket(db: D1Database, runId: string): Promise<{ playerId: string; createdAt: number } | null> {
+  const row = await db
+    .prepare('SELECT player_id, created_at FROM run_tickets WHERE run_id = ?1')
+    .bind(runId)
+    .first<{ player_id: string; created_at: number }>();
+  return row && { playerId: row.player_id, createdAt: row.created_at };
+}
+
 /**
  * Stores a run, unless its id is already stored or the player has hit the daily limit.
  * The limit check and insert are one statement, so two runs at once can't both slip past it.
  * A trigger adds the carrots to the player's total (see migrations/0001_init.sql).
+ * The run's ticket is used up in the same transaction, only if the run was stored.
  * Returns true if the run was stored.
  */
 export async function insertRun(
   db: D1Database,
   r: { runId: string; playerId: string; code: string; level: number; carrots: number; now: number },
 ): Promise<boolean> {
-  const res = await db
-    .prepare(
-      `INSERT OR IGNORE INTO runs (run_id, player_id, code, level, carrots, created_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6
-       WHERE (SELECT COUNT(*) FROM runs WHERE player_id = ?2 AND created_at > ?7) < ?8`,
-    )
-    .bind(r.runId, r.playerId, r.code, r.level, r.carrots, r.now, r.now - DAY_MS, RUNS_PER_DAY)
-    .run();
+  const [res] = await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO runs (run_id, player_id, code, level, carrots, created_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6
+         WHERE (SELECT COUNT(*) FROM runs WHERE player_id = ?2 AND created_at > ?7) < ?8`,
+      )
+      .bind(r.runId, r.playerId, r.code, r.level, r.carrots, r.now, r.now - DAY_MS, RUNS_PER_DAY),
+    db.prepare('DELETE FROM run_tickets WHERE run_id = ?1 AND EXISTS (SELECT 1 FROM runs WHERE run_id = ?1)').bind(r.runId),
+  ]);
   return res.meta.changes === 1;
+}
+
+/**
+ * Adds one to a daily count and says whether it is still within `limit`. `key` already names
+ * the day (see ipKey in index.ts); `day` is kept so old rows can be dropped.
+ */
+export async function bumpCount(db: D1Database, key: string, day: number, limit: number): Promise<boolean> {
+  const row = await db
+    .prepare('INSERT INTO ip_counts (key, day, n) VALUES (?1, ?2, 1) ON CONFLICT (key) DO UPDATE SET n = n + 1 RETURNING n')
+    .bind(key, day)
+    .first<{ n: number }>();
+  return (row?.n ?? 0) <= limit;
+}
+
+/** Drops counts from past days and tickets nobody used. Cheap: both go by an index. */
+export async function tidy(db: D1Database, now: number, today: number): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM ip_counts WHERE day < ?1').bind(today),
+    db.prepare('DELETE FROM run_tickets WHERE created_at < ?1').bind(now - TICKET_MAX_AGE_MS),
+  ]);
 }
 
 /**

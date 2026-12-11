@@ -11,7 +11,7 @@ import { Worksheet } from './components/Worksheet';
 import { activate, browserLangs, detectLang, isLang, LangContext, t, type Lang } from './i18n';
 import { codeFromUrl, encodeCode, shareSeed, type ShareCode } from './lib/codes';
 import { generateQuiz, hasAdventure, levelsFor, nextLevel } from './lib/generator';
-import { flush, submitRun } from './lib/leaderboard';
+import { flush, prepareRun, submitRun } from './lib/leaderboard';
 import { randomSeed } from './lib/rng';
 import { depthFor, type Run } from './lib/run';
 import { setAdventureSounds, setSound } from './lib/sound';
@@ -106,6 +106,8 @@ export function App() {
     const seed = opts.seed ?? shareSeed();
     const depth = opts.depth ?? depthFor(saved.adv.runsPlayed, saved.adv.wins);
     const code = encodeCode({ adventure: true, level: lvl, depth, seed });
+    // The leaderboard counts a run only under a ticket fetched before it was played.
+    void prepareRun();
     setScreen({ name: 'adventure', level: lvl, seed, depth, code, fromCode: !!opts.fromCode, key: Date.now() });
   }
 
