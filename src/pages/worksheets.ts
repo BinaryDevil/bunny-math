@@ -9,6 +9,7 @@
  *   /worksheets/times-table-fill-in/      a 1–9 times table chart with boxes to fill in
  *   /worksheets/7-times-table/            one times table, 2 to 10
  *   /worksheets/grade-2/                  the sheets that fit one school grade, 1 to 3
+ *   /zh-tw/worksheets/winter-break/       Taiwan only: 15 days of winter break sheets for grades 1 to 3
  *
  * Each sheet uses a fixed seed, so a page shows the same questions on every build.
  * The page's words are in src/i18n/pages.ts, the sheet's in the app's own messages, and the
@@ -90,13 +91,13 @@ const GRADE_SHEETS: Record<'early' | 'late', Record<Grade, PageId[]>> = {
 export const gradeSheets = (lang: Lang, n: Grade): PageId[] => GRADE_SHEETS[EARLY_TABLES.includes(lang) ? 'early' : 'late'][n];
 const GRADE_EXAMPLE: Record<Grade, string> = { 1: '8 + 5', 2: '46 + 37 · 5 × 3', 3: '325 + 148 · 23 × 4' };
 
-/** A level's page, the times table chart's, a single table's, or a grade's. */
-type PageId = LevelId | 'grid' | TableId | GradeId;
+/** A level's page, the times table chart's, a single table's, a grade's, or Taiwan's winter break pack. */
+type PageId = LevelId | 'grid' | TableId | GradeId | 'winter';
 
 export type Page = { path: string; html: string };
 
 const slugOf = (id: PageId) =>
-  id === 'grid' ? GRID_SLUG : isTable(id) ? tableSlug(tableOf(id)) : isGrade(id) ? gradeSlug(gradeOf(id)) : SLUGS[id]!;
+  id === 'grid' ? GRID_SLUG : id === 'winter' ? WINTER_SLUG : isTable(id) ? tableSlug(tableOf(id)) : isGrade(id) ? gradeSlug(gradeOf(id)) : SLUGS[id]!;
 
 /** The levels with a page, in the app's order. */
 export const PAGE_LEVELS = LEVELS.filter((l) => SLUGS[l.id] !== undefined);
@@ -231,7 +232,7 @@ function sheetCard(lang: Lang, root: string, id: PageId): string {
     const n = tableOf(id);
     return `<li><a href="${href}"><b>${px('page.tt', { n })}</b><span>${n} × 1 … ${n} × 10</span></a></li>`;
   }
-  if (isGrade(id)) throw new Error('a grade is not a sheet');
+  if (isGrade(id) || id === 'winter') throw new Error('not a single sheet');
   const l = LEVELS.find((x) => x.id === id)!;
   return `<li><a href="${href}"><b>${esc(topic(id))}</b><span>${tx(`level.${id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>`;
 }
@@ -320,15 +321,20 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 @media print { .ws-chart :is(th, td) { width: 2.8em; height: 2.8em; } .ws-chart th, .ws-chart th.corner { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 `;
 
-type Shell = { lang: Lang; level?: PageId; title: string; description: string; body: string; css: string[]; data: unknown[] };
+/** `only`: the page exists in this one language, so it lists no translations and the other languages link to their own index. */
+type Shell = { lang: Lang; level?: PageId; title: string; description: string; body: string; css: string[]; data: unknown[]; only?: boolean; head?: string };
 
-function shell({ lang, level, title, description, body, css, data }: Shell): string {
+function shell({ lang, level, title, description, body, css, data, only, head = '' }: Shell): string {
   const dir = dirOf(lang, level);
   const root = '../'.repeat(dir.split('/').length - 1);
   const url = `${SITE}/${dir}`;
-  const alternates = LANGS.map((l) => `<link rel="alternate" hreflang="${l.id}" href="${SITE}/${dirOf(l.id, level)}">`).join('\n');
+  const alternates = only
+    ? `<link rel="alternate" hreflang="${lang}" href="${url}">`
+    : LANGS.map((l) => `<link rel="alternate" hreflang="${l.id}" href="${SITE}/${dirOf(l.id, level)}">`).join('\n') +
+      `\n<link rel="alternate" hreflang="x-default" href="${SITE}/${dirOf('en', level)}">`;
   const langLinks = LANGS.map(
-    (l) => `<a href="${root}${dirOf(l.id, level)}" lang="${l.id}" hreflang="${l.id}"${l.id === lang ? ' aria-current="page"' : ''}>${esc(l.name)}</a>`,
+    (l) =>
+      `<a href="${root}${dirOf(l.id, only && l.id !== lang ? undefined : level)}" lang="${l.id}" hreflang="${l.id}"${l.id === lang ? ' aria-current="page"' : ''}>${esc(l.name)}</a>`,
   ).join('');
   return `<!doctype html>
 <html lang="${lang}">
@@ -339,7 +345,6 @@ function shell({ lang, level, title, description, body, css, data }: Shell): str
 <meta name="description" content="${esc(plain(description))}">
 <link rel="canonical" href="${url}">
 ${alternates}
-<link rel="alternate" hreflang="x-default" href="${SITE}/${dirOf('en', level)}">
 <meta name="theme-color" content="#FFF7FA">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bunny Math">
@@ -352,7 +357,7 @@ ${alternates}
 <link rel="apple-touch-icon" href="${root}apple-touch-icon.png">
 ${css.map((f) => `<link rel="stylesheet" href="${root}${f}">`).join('\n')}
 <style>${PAGE_CSS}</style>
-${data.map((d) => `<script type="application/ld+json">${json(d)}</script>`).join('\n')}
+${head}${data.map((d) => `<script type="application/ld+json">${json(d)}</script>`).join('\n')}
 </head>
 <body class="page">
 <div class="page-wrap">
@@ -537,6 +542,7 @@ function gradePage(lang: Lang, n: Grade, css: string[]): Page {
 <h1>${esc(h1)}</h1>
 <p class="lead">${esc(desc)}</p>
 <ul class="lv-list">${gradeSheets(lang, n).map((s) => sheetCard(lang, root, s)).join('')}</ul>
+${winterLink(lang, root)}
 <p class="lead">${px('page.gr.note')}</p>
 ${gradeCards(lang, root, id)}
 ${allLink(lang, root)}
@@ -556,11 +562,182 @@ ${allLink(lang, root)}
   return { path: `${dir}index.html`, html: shell({ lang, level: id, title: p('page.gr.title', { grade }), description: desc, body, css, data }) };
 }
 
+/**
+ * Taiwan's winter break pack (寒假數學練習): 15 sheets per grade, one a day for the three weeks of
+ * break, with all the answers at the end. Only in Traditional Chinese for now: Taiwan's break is
+ * late January to mid February, and parents there search for 寒假作業 and 寒假數學練習.
+ * Each grade's days go over last term first, then look ahead to the next.
+ */
+export const WINTER_SLUG = 'winter-break';
+export const WINTER_LANGS: Lang[] = ['zh-TW'];
+export const WINTER_DAYS = 15;
+/** One sheet: a level's sums, or the times table chart to fill in. */
+type WinterSheet = LevelId | 'grid';
+export const WINTER_PLAN: Record<Grade, WinterSheet[]> = {
+  1: [21, 21, 21, 21, 21, 22, 22, 22, 22, 22, 1, 1, 1, 1, 1],
+  2: [3, 3, 3, 4, 4, 11, 11, 12, 12, 13, 13, 13, 13, 'grid', 13],
+  3: [5, 5, 5, 6, 6, 6, 13, 13, 'grid', 14, 14, 14, 14, 14, 14],
+};
+/** Different sums every day, the same on every build. */
+const winterSeed = (grade: Grade, day: number) => 5000 + grade * 100 + day;
+
+const WINTER_TEXT = {
+  title: '寒假數學練習題 一到三年級 – 每天一張，免費下載列印，附答案',
+  h1: '寒假數學練習：一到三年級，每天一張',
+  desc: '國小一到三年級的寒假數學作業：每個年級15張練習題，一天一張，有加減法、九九乘法和乘除法，免費下載列印，答案在最後。',
+  lead: '寒假三週，每天一張、大約10分鐘。每個年級15張，先複習上學期，再預習下學期，答案都在最後。按一下就能把整個寒假的份量一次印好。',
+  link: '❄️ 寒假數學練習：一到三年級，每天一張',
+  grade: '{grade}寒假練習',
+  day: '第{n}天',
+  days: '第{from}–{to}天',
+  print: '🖨️ 列印{grade}（15張＋答案）',
+  peek: '先看看這15張',
+  note: '孩子覺得太難或太簡單，也可以印上一個或下一個年級。',
+} as const;
+const wt = (key: keyof typeof WINTER_TEXT, params?: Params) => esc(format(WINTER_TEXT[key], params));
+
+/** The one-line link to the pack, on the pages of the languages that have it. */
+const winterLink = (lang: Lang, root: string) =>
+  WINTER_LANGS.includes(lang) ? `<p class="wb-link"><a href="${root}${dirOf(lang, 'winter')}">${wt('link')} →</a></p>` : '';
+
+const sheetName = (s: WinterSheet) => (s === 'grid' ? p('page.grid') : topic(s));
+
+/** One day's sheet, and its answers for the key at the end of the pack. */
+function winterDay(grade: Grade, day: number): { sheet: string; key: string } {
+  const s = WINTER_PLAN[grade][day - 1];
+  const seed = winterSeed(grade, day);
+  const head = `<header class="ws-head"><div><p class="ws-title">${tx('app.name')} 🐰</p><p class="ws-sub">${wt('day', { n: day })} · ${esc(sheetName(s))}</p></div>
+<div class="ws-lines"><span>${tx('ws.name')} ____________________</span><span>${tx('ws.date')} ____________</span></div></header>`;
+  const keyHead = `<h3>${wt('day', { n: day })}</h3>`;
+  if (s === 'grid') {
+    return {
+      sheet: `<article class="sheet-paper ws-page">${head}\n${chartHtml(gridBlanks(seed))}\n<p class="ws-how">${px('page.grid.how')}</p>\n</article>`,
+      key: `<section class="ws-key">${keyHead}${chartHtml()}</section>`,
+    };
+  }
+  const [questions] = makeSheets(s, QUESTIONS, 1, seed);
+  return {
+    sheet: `<article class="sheet-paper ws-page">${head}
+<div class="ws-grid">
+${questions.map((q, i) => `<div class="ws-q"><span class="n">${i + 1}.</span><span>${questionHtml(q)}</span></div>`).join('\n')}
+</div>
+</article>`,
+    key: `<section class="ws-key">${keyHead}<ol>${questions.map((q) => `<li>${esc(String(keyAnswer(q)))}</li>`).join('')}</ol></section>`,
+  };
+}
+
+/** Days in a row on the same sheet, for the short plan: "第1–5天：10以內加減法". */
+function winterRuns(grade: Grade): string {
+  const plan = WINTER_PLAN[grade];
+  const runs: { from: number; to: number; s: WinterSheet }[] = [];
+  plan.forEach((s, i) => {
+    const last = runs[runs.length - 1];
+    if (last && last.s === s) last.to = i + 1;
+    else runs.push({ from: i + 1, to: i + 1, s });
+  });
+  return runs
+    .map(({ from, to, s }) => `<li><b>${from === to ? wt('day', { n: from }) : wt('days', { from, to })}</b>${esc(sheetName(s))}</li>`)
+    .join('');
+}
+
+function winterPack(grade: Grade): string {
+  const id = gradeId(grade);
+  const name = p(`page.gr.${grade}` as PageKey);
+  const days = Array.from({ length: WINTER_DAYS }, (_, i) => winterDay(grade, i + 1));
+  return `<section class="wb-grade" data-g="${id}">
+<div class="no-print">
+<h2>${wt('grade', { grade: name })}</h2>
+<ol class="wb-plan">${winterRuns(grade)}</ol>
+<div class="page-actions"><button class="puffy berry" type="button" onclick="wbPrint('${id}')">${wt('print', { grade: name })}</button></div>
+</div>
+<details class="wb-pack" id="wb-${id}"><summary class="no-print">${wt('peek')}</summary>
+${days.map((d) => d.sheet).join('\n')}
+<article class="sheet-paper ws-answers"><p class="ws-title">${tx('ws.answers')}</p>
+${days.map((d) => d.key).join('\n')}
+</article>
+</details>
+</section>`;
+}
+
+/** The print button opens its grade's pack and prints only that one; printing from the browser's menu prints the packs left open. */
+const WINTER_HEAD = `<style>
+.wb-link { font-size: 18px; font-weight: 700; margin: 4px 0 12px; }
+.wb-grade { margin-top: 28px; }
+.wb-grade h2 { margin-top: 0; }
+.wb-plan { list-style: none; margin: 0; padding: 0; font-size: 17px; line-height: 1.7; }
+.wb-plan b { display: inline-block; min-width: 6.5em; }
+.wb-grade .page-actions { margin: 12px 0; }
+.ws-key .ws-chart { font-size: 14px; margin: 0; }
+.ws-key .ws-chart :is(th, td) { width: 2em; height: 2em; }
+.wb-pack summary { cursor: pointer; font-size: 17px; color: var(--ink-soft); margin-bottom: 12px; }
+@media print {
+  .ws-key .ws-chart :is(th, td) { width: 2em; height: 2em; }
+  body[data-pack="g1"] .wb-grade:not([data-g="g1"]), body[data-pack="g2"] .wb-grade:not([data-g="g2"]), body[data-pack="g3"] .wb-grade:not([data-g="g3"]) { display: none; }
+  .wb-grade { margin: 0; }
+  .wb-grade + .wb-grade .sheet-paper:first-of-type { break-before: page; }
+}
+</style>
+<script>
+function wbPrint(g) {
+  var d = document.getElementById('wb-' + g), open = d.open;
+  d.open = true;
+  document.body.setAttribute('data-pack', g);
+  addEventListener('afterprint', function () { d.open = open; document.body.removeAttribute('data-pack'); }, { once: true });
+  print();
+}
+</script>
+`;
+
+function winterPage(lang: Lang, css: string[]): Page {
+  const dir = dirOf(lang, 'winter');
+  const root = '../'.repeat(dir.split('/').length - 1);
+  const indexUrl = `${SITE}/${dirOf(lang)}`;
+  const body = `<div class="no-print">
+<nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${wt('h1')}</nav>
+<h1>${wt('h1')}</h1>
+<p class="lead">${wt('lead')}</p>
+</div>
+${GRADES.map(winterPack).join('\n')}
+<section class="no-print">
+<p class="fresh">${wt('note')}</p>
+${gradeCards(lang, root)}
+${allLink(lang, root)}
+</section>`;
+  const data = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'LearningResource',
+      name: WINTER_TEXT.h1,
+      description: WINTER_TEXT.desc,
+      learningResourceType: 'Worksheet',
+      educationalUse: 'Practice',
+      typicalAgeRange: '6-9',
+      isAccessibleForFree: true,
+      inLanguage: lang,
+      url: `${SITE}/${dir}`,
+      provider: { '@type': 'Organization', name: 'Bunny Math', url: `${SITE}/` },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: plain(p('page.all')), item: indexUrl },
+        { '@type': 'ListItem', position: 2, name: WINTER_TEXT.h1, item: `${SITE}/${dir}` },
+      ],
+    },
+  ];
+  return {
+    path: `${dir}index.html`,
+    html: shell({ lang, level: 'winter', title: WINTER_TEXT.title, description: WINTER_TEXT.desc, body, css, data, only: true, head: WINTER_HEAD }),
+  };
+}
+
 function indexPage(lang: Lang, css: string[]): Page {
   const dir = dirOf(lang);
   const root = '../'.repeat(dir.split('/').length - 1);
   const body = `<h1>${px('page.index.h1')}</h1>
 <p class="lead">${px('page.index.desc')}</p>
+${winterLink(lang, root)}
 ${levelCards(lang, root)}
 <p class="fresh">${px('page.fresh')}</p>`;
   const data = [
@@ -585,7 +762,14 @@ export function worksheetPages(css: string[]): Page[] {
   try {
     return LANGS.flatMap(({ id }) => {
       activate(id);
-      return [indexPage(id, css), ...PAGE_LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css), ...TABLES.map((n) => tablePage(id, n, css)), ...GRADES.map((n) => gradePage(id, n, css))];
+      return [
+        indexPage(id, css),
+        ...PAGE_LEVELS.map((l) => levelPage(id, l.id, css)),
+        gridPage(id, css),
+        ...TABLES.map((n) => tablePage(id, n, css)),
+        ...GRADES.map((n) => gradePage(id, n, css)),
+        ...(WINTER_LANGS.includes(id) ? [winterPage(id, css)] : []),
+      ];
     });
   } finally {
     activate(before);
@@ -601,6 +785,7 @@ export function sitemap(): string {
       return `  <url>\n    <loc>${SITE}/${dirOf(l.id, level)}</loc>\n${alts}\n  </url>`;
     }),
   );
+  for (const lang of WINTER_LANGS) urls.push(`  <url>\n    <loc>${SITE}/${dirOf(lang, 'winter')}</loc>\n  </url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
