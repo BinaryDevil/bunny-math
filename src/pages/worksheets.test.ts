@@ -84,12 +84,24 @@ describe('worksheet pages', () => {
   });
 
   it('links to the stylesheet, the home page and other levels with paths that work from its folder', () => {
-    const d = doc('zh-cn/worksheets/times-tables-up-to-10/index.html');
+    const d = doc('zh-cn/worksheets/addition-past-10-subtraction-within-10/index.html');
     expect(d.querySelector('link[rel=css]')!.getAttribute('href')).toBe('../../../assets/index-abc.css');
     expect(d.querySelector('.brand')!.getAttribute('href')).toBe('../../../');
     // The youngest's level comes first.
     expect(d.querySelector('.lv-list a')!.getAttribute('href')).toBe('../../../zh-cn/worksheets/addition-subtraction-within-10/');
     expect(doc('worksheets/index.html').querySelector('link[rel=css]')!.getAttribute('href')).toBe('../assets/index-abc.css');
+  });
+
+  it('keeps a sheet page short: one line above the sheet, and only its own group below', () => {
+    for (const slug of ['times-tables-up-to-10', GRID_SLUG, '7-times-table']) {
+      const d = doc(`worksheets/${slug}/index.html`);
+      expect(d.querySelectorAll('main > .no-print .lead')).toHaveLength(1);
+      expect(d.querySelectorAll('section.no-print .lv-list')).toHaveLength(1);
+      expect(d.querySelector('.tt-all a')!.getAttribute('href')).toBe('../../worksheets/');
+    }
+    const hrefs = [...doc('worksheets/times-tables-up-to-10/index.html').querySelectorAll('.lv-list a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain(`../../worksheets/${GRID_SLUG}/`);
+    expect(hrefs).not.toContain('../../worksheets/addition-subtraction-within-10/');
   });
 
   it('opens the app with a code for the same level, in the same language', () => {

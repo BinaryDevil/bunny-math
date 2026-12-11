@@ -203,6 +203,18 @@ function levelCards(lang: Lang, root: string, skip?: PageId): string {
     .join('\n');
 }
 
+/** The other sheets of one level's own group, for the foot of that level's page. */
+function modeCards(lang: Lang, root: string, level: LevelId): string {
+  const mode = levelOf(level).mode;
+  const items = PAGE_LEVELS.filter((l) => l.mode === mode)
+    .map((l) => (l.id === level ? '' : sheetCard(lang, root, l.id)) + (l.id === GRID_AFTER ? sheetCard(lang, root, 'grid') : ''))
+    .join('');
+  return `<h2>${tx(`mode.${mode}.name` as MessageKey)}</h2><ul class="lv-list">${items}</ul>`;
+}
+
+/** The link back to every sheet, under a page's own short list. */
+const allLink = (lang: Lang, root: string) => `<p class="tt-all"><a href="${root}${dirOf(lang)}">${px('page.all')} →</a></p>`;
+
 /** Cards linking to each grade's page. */
 function gradeCards(lang: Lang, root: string, skip?: PageId): string {
   const items = GRADES.filter((n) => gradeId(n) !== skip)
@@ -368,14 +380,14 @@ function levelPage(lang: Lang, level: LevelId, css: string[]): Page {
 <nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
 <h1>${esc(h1)}</h1>
 <p class="lead">${esc(desc)}</p>
-<p class="lead">${px('page.intro')}</p>
 <div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
 </div>
 ${sheetHtml(level)}
 <section class="no-print">
+<p class="tt-note">${px('page.intro')}</p>
 <p class="fresh">${px('page.fresh')}</p>
-<h2>${px('page.more')}</h2>
-${levelCards(lang, root, level)}
+${modeCards(lang, root, level)}
+${allLink(lang, root)}
 </section>`;
   const data = [
     {
@@ -421,13 +433,13 @@ function gridPage(lang: Lang, css: string[]): Page {
 <nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
 <h1>${esc(h1)}</h1>
 <p class="lead">${esc(desc)}</p>
-<p class="lead">${px('page.grid.intro')}</p>
 <div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
 </div>
 ${gridSheetHtml()}
 <section class="no-print">
-<h2>${px('page.more')}</h2>
-${levelCards(lang, root, 'grid')}
+<p class="tt-note">${px('page.grid.intro')}</p>
+${tableCards(lang, root)}
+${allLink(lang, root)}
 </section>`;
   const data = [
     {
@@ -483,7 +495,7 @@ ${tableSheetHtml(n)}
 <p class="tt-tip">${px('page.tt.tip', { n, steps })}</p>
 <ol class="tt-list">${Array.from({ length: 10 }, (_, i) => `<li>${n} × ${i + 1} = ${n * (i + 1)}</li>`).join('')}</ol>
 ${tableCards(lang, root, id)}
-<p class="tt-all"><a href="${root}${dirOf(lang)}">${px('page.all')} →</a></p>
+${allLink(lang, root)}
 </section>`;
   const data = [
     {
@@ -527,7 +539,7 @@ function gradePage(lang: Lang, n: Grade, css: string[]): Page {
 <ul class="lv-list">${gradeSheets(lang, n).map((s) => sheetCard(lang, root, s)).join('')}</ul>
 <p class="lead">${px('page.gr.note')}</p>
 ${gradeCards(lang, root, id)}
-<p class="tt-all"><a href="${root}${dirOf(lang)}">${px('page.all')} →</a></p>
+${allLink(lang, root)}
 <p class="fresh">${px('page.fresh')}</p>`;
   const indexUrl = `${SITE}/${dirOf(lang)}`;
   const data = [
