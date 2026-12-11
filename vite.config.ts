@@ -1,5 +1,7 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import preact from '@preact/preset-vite';
+import { createHash } from 'node:crypto';
+import { filesToKeep, serviceWorker } from './src/pages/offline';
 import { sitemap, worksheetPages } from './src/pages/worksheets';
 
 /** Writes the static worksheet pages and sitemap.xml next to the app (see src/pages/worksheets.ts). */
@@ -20,10 +22,32 @@ function worksheetSite(): Plugin {
   };
 }
 
+/**
+ * Writes sw.js, so the app works with no internet (see src/pages/offline.ts). It runs last, so it
+ * sees every built file. Its version changes whenever a kept file does, so phones fetch the new ones.
+ */
+function offline(): Plugin {
+  return {
+    name: 'offline',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const files = filesToKeep(Object.keys(bundle));
+      const hash = createHash('sha256');
+      for (const name of Object.keys(bundle).sort()) {
+        const f = bundle[name];
+        if (f.type === 'asset' && name.endsWith('.html') && files.includes(name.replace(/index\.html$/, '') || './')) hash.update(String(f.source));
+      }
+      hash.update(files.join('\n'));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorker(hash.digest('hex').slice(0, 12), files) });
+    },
+  };
+}
+
 // Relative base so the build works on GitHub Pages under any repo name.
 export default defineConfig({
   base: './',
-  plugins: [preact(), worksheetSite()],
+  plugins: [preact(), worksheetSite(), offline()],
   // Hand-me-down iPads stop at iPadOS 15 (iPad Air 2, mini 4), so keep the code loadable there.
   // Vite's default target (Safari 16.4) would leave newer syntax in that those Safaris can't parse.
   build: { target: ['es2020', 'safari15', 'ios15'] },
