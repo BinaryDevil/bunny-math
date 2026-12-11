@@ -13,11 +13,19 @@ The old `https://bunny-api.bunny-api.workers.dev` address still works, but only 
 app opened before the move: mainland China blocks every `workers.dev` address, so the app must use
 `api.bunnyland.app`. Both are set in `wrangler.toml`.
 
-Unlike the site, it isn't deployed automatically: after changing it, run these in this `worker/` folder.
+Cloudflare deploys it on every push to `main` (Workers Builds, set up in the dashboard under
+**Workers & Pages → bunny-api → Settings → Builds**, root directory `worker`). The deploy command
+there must be `npm run deploy`, which runs, in order:
 
-1. `npm install`, and `npx wrangler login` once (opens a browser to sign in to Cloudflare)
-2. `npm run db:migrate` if you added a file to `migrations/`
-3. `npm run deploy`
+1. the tests and the type check, so a failing change never goes live;
+2. `npm run db:migrate`, which applies any new file in `migrations/` to the live database;
+3. `wrangler deploy`.
+
+So a migration is always in the database before the code that needs it. The build's API token
+needs **D1 edit** permission for step 2; if a deploy fails there, add it to the token Cloudflare
+made for the build.
+
+By hand, from this `worker/` folder: `npm install`, `npx wrangler login` once, then `npm run deploy`.
 
 Check it's up: open `<worker URL>/health`; it should say `{"ok":true}`.
 
@@ -49,9 +57,38 @@ All JSON. Authenticated calls send `Authorization: Bearer <secret>`.
 | --- | --- |
 | `POST /players` `{}` | `201 {id, secret, name: {emoji, adj, noun}, display}` |
 | `PUT /players/:id/name` `{emoji, adj, noun}` | `200 {name, display}`; `400 invalid_name`, `409 name_taken`, `401 unauthorized` |
-| `POST /runs` `{runId, playerId, code, level, carrots}` | `200 {total, rank}`; `400 bad_run`, `401 unauthorized`, `409 run_id_taken`, `429 too_many_runs` |
+| `POST /runs/start` `{playerId}` | `201 {runId}`: a ticket for the next run; `401 unauthorized` |
+| `POST /runs` `{runId, playerId, code, level, carrots}` | `200 {total, rank}`; `400 bad_run`, `400 no_ticket`, `400 too_fast`, `401 unauthorized`, `409 run_id_taken`, `429 too_many_runs` |
 | `GET /leaderboard?player=<id>` | `200 {top, me, near}`, entries are `{rank, display, total}` |
 | `GET /health` | `200 {ok: true}` |
 
 Names are unique by adjective + noun. Only a hash of each secret is stored. A player can post at
 most 40 runs in any 24 hours, and a repeated `runId` counts once.
+
+Any write can also answer `429 slow_down` (with `Retry-After`) when one address sends too many at once.
+
+## Keeping the board fair
+
+Scores come from the player's device, so the server can't check every answer. It makes faking
+them slow and small instead:
+
+- **Run tickets.** A run's `runId` must be a ticket from `POST /runs/start`, for that player, at most
+  30 days old, and used once. The app fetches one when an Adventure starts, and the next one right
+  after a run, so a run played offline still counts. A player holds at most 3 unused tickets.
+- **Minimum play time.** The time from the ticket to the post must be at least
+  `60 s × carrots ÷ the most carrots a run at that level can earn` (`FULL_RUN_MS` and `minRunMs`
+  in `src/index.ts`). A top run needs at least 30 right answers, so 60 s is faster than any child
+  plays, and a short lost run needs only a few seconds.
+- **Per address, per day:** at most 50 new players and 400 runs (`PLAYERS_PER_IP_PER_DAY`,
+  `RUNS_PER_IP_PER_DAY`). The counts are kept under a hash of the day and the address, never the
+  address itself, and dropped when the day is over.
+- **Bursts:** at most 120 writes a minute from one address (`WRITE_LIMIT` in `wrangler.toml`,
+  Cloudflare's rate limiter).
+
+**Removing a player** (say, an obviously fake score): find their id, then delete their runs,
+tickets and the player. A trigger takes their carrots out of everyone else's rank.
+
+```sh
+npx wrangler d1 execute bunny-collection --remote --command "SELECT id, total FROM players WHERE adj = 'Bouncy' AND noun = 'Otter'"
+npx wrangler d1 execute bunny-collection --remote --command "DELETE FROM runs WHERE player_id = 'ID'; DELETE FROM run_tickets WHERE player_id = 'ID'; DELETE FROM players WHERE id = 'ID'"
+```
