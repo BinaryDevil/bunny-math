@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clean, load, MAX_CODES, recordRun } from './storage';
+import { clean, keepSaved, load, MAX_CODES, recordRun, resetKeepSaved } from './storage';
 
 const KEY = 'bunny-math:v1';
 const DEFAULT_LEVELS = { plus: 31, all: 11 };
@@ -96,5 +96,56 @@ describe('adventure stats', () => {
     for (let i = 0; i < MAX_CODES + 5; i++) adv = recordRun(adv, { code: `c${i}`, carrots: 1, won: false, meadowsCleared: 0 });
     expect(Object.keys(adv.bestByCode)).toHaveLength(MAX_CODES);
     expect(adv.bestByCode.A).toBeUndefined();
+  });
+});
+
+describe('asking the browser to keep the save', () => {
+  const nav = (ua: string, persisted = false) => {
+    const calls: string[] = [];
+    const n = {
+      userAgent: ua,
+      storage: {
+        persisted: async () => (calls.push('persisted'), persisted),
+        persist: async () => (calls.push('persist'), true),
+      },
+    } as unknown as Navigator;
+    return { n, calls };
+  };
+  const safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  const withProgress = () => clean({ stickers: ['🦄'] });
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  beforeEach(() => resetKeepSaved());
+
+  it('waits for some progress, then asks once', async () => {
+    const { n, calls } = nav(safari);
+    keepSaved(clean({}), n);
+    await flush();
+    expect(calls).toEqual([]);
+    keepSaved(withProgress(), n);
+    keepSaved(withProgress(), n);
+    await flush();
+    expect(calls).toEqual(['persisted', 'persist']);
+  });
+
+  it("doesn't ask again when the browser already keeps it", async () => {
+    const { n, calls } = nav(safari, true);
+    keepSaved(withProgress(), n);
+    await flush();
+    expect(calls).toEqual(['persisted']);
+  });
+
+  it("doesn't ask Firefox, which would show a pop-up, but does ask Firefox on iPhone", async () => {
+    const ff = nav('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0');
+    keepSaved(withProgress(), ff.n);
+    await flush();
+    expect(ff.calls).toEqual([]);
+    const fxios = nav(`${safari} FxiOS/140.0`);
+    keepSaved(withProgress(), fxios.n);
+    await flush();
+    expect(fxios.calls).toEqual(['persisted', 'persist']);
+  });
+
+  it('does nothing where the browser has no such thing', () => {
+    expect(() => keepSaved(withProgress(), { userAgent: safari } as Navigator)).not.toThrow();
   });
 });

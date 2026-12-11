@@ -409,6 +409,12 @@ export const en = {
   'code.go': 'Play!',
   'code.delete': 'Delete',
   'code.close': 'Close',
+  'backup.title': 'Save my progress',
+  'backup.body': 'Keep this link. Open it on any device to bring back stickers, stars and carrots.',
+  'restore.title': 'Bring back saved progress?',
+  'restore.body': "It's added to what's on this device, so nothing here is lost.",
+  'restore.yes': 'Bring it back',
+  'restore.no': 'Not now',
 
   // Leaderboard
   'lb.title': 'Carrot Champs',

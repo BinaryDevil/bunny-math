@@ -386,6 +386,12 @@ export const ja: Messages = {
   'code.go': 'あそぶ！',
   'code.delete': 'けす',
   'code.close': 'とじる',
+  'backup.title': 'きろくを ほぞん',
+  'backup.body': 'この リンクを とっておいてね。どの きかいで ひらいても、シールと ほしと にんじんが もどるよ。',
+  'restore.title': 'ほぞんした きろくを もどす？',
+  'restore.body': 'この きかいの きろくに たされるから、なにも きえないよ。',
+  'restore.yes': 'もどす',
+  'restore.no': 'いまは しない',
 
   // Leaderboard
   'lb.title': 'にんじん チャンピオン',

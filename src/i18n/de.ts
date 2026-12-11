@@ -384,6 +384,12 @@ export const de: Messages = {
   'code.go': 'Spielen!',
   'code.delete': 'Löschen',
   'code.close': 'Schließen',
+  'backup.title': 'Fortschritt sichern',
+  'backup.body': 'Heb diesen Link gut auf. Öffne ihn auf einem beliebigen Gerät, um Sticker, Sterne und Möhren zurückzuholen.',
+  'restore.title': 'Gesicherten Fortschritt zurückholen?',
+  'restore.body': 'Er kommt zu dem auf diesem Gerät dazu, hier geht also nichts verloren.',
+  'restore.yes': 'Zurückholen',
+  'restore.no': 'Jetzt nicht',
 
   // Leaderboard
   'lb.title': 'Möhren-Meister',

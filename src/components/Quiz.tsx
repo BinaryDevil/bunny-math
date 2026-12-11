@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, useT, type MessageKey } from '../i18n';
 import { smallBurst } from '../lib/celebrate';
+import { useBack } from '../lib/back';
 import { compareSign, correctAnswer, opSymbol } from '../lib/generator';
 import { haptics } from '../lib/haptics';
 import { jolt } from '../lib/shake';
@@ -269,6 +270,13 @@ export function Quiz({ questions, onDone, onQuit }: { questions: Question[]; onD
     else if (k === 'clear') setInput('');
     else setInput((v) => (v.length < 3 ? (v === '0' ? k : v + k) : v));
   };
+
+  // Back button or swipe back: closes "Show me how", else asks "Stop?", and a second back stops.
+  useBack(() => {
+    if (explaining) closeHelp();
+    else if (quitting) onQuit();
+    else setQuitting(true);
+  });
 
   // Keyboard support for laptops and tablets with keyboards.
   const keyRef = useRef<(e: KeyboardEvent) => void>(null);
