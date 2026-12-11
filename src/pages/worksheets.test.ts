@@ -287,3 +287,22 @@ describe('sitemap', () => {
     for (const { path } of pages) expect(locs).toContain(`${SITE}/${path.replace(/index\.html$/, '')}`);
   });
 });
+
+describe('print counts', () => {
+  it('are off unless the server address is given', () => {
+    expect(pages.some((p) => p.html.includes('beforeprint'))).toBe(false);
+  });
+
+  it('send only the page and its language', () => {
+    const counted = worksheetPages(CSS, { api: 'https://api.test/' });
+    const page = counted.find((p) => p.path === 'zh-tw/worksheets/7-times-table/index.html');
+    expect(page?.html).toContain(
+      `navigator.sendBeacon("https://api.test/events","{\\"kind\\":\\"print-page\\",\\"lang\\":\\"zh-TW\\",\\"detail\\":\\"7-times-table\\"}")`,
+    );
+    const index = counted.find((p) => p.path === 'worksheets/index.html');
+    expect(index?.html).toContain('\\"detail\\":\\"worksheets\\"');
+    // Every page counts, and nothing else on it changes.
+    expect(counted.every((p) => p.html.includes('beforeprint'))).toBe(true);
+    expect(counted.map((p) => p.html.replace(/<script>addEventListener\('beforeprint'.*<\/script>\n/, ''))).toEqual(pages.map((p) => p.html));
+  });
+});

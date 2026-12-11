@@ -1,9 +1,10 @@
-import { useContext, useMemo, useState } from 'preact/hooks';
+import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { LangContext, t, useT } from '../i18n';
 import { levelOf, opSymbol } from '../lib/generator';
 import { randomSeed } from '../lib/rng';
 import { GRID_SLUG, worksheetDir } from '../lib/pagePaths';
 import { keyAnswer, makeSheets } from '../lib/worksheet';
+import { countUse } from '../lib/usage';
 import type { LevelId, Question } from '../lib/types';
 
 export const PAGE_CHOICES = [1, 2, 3, 4, 5];
@@ -61,6 +62,12 @@ export function Worksheet({ level, count, onBack }: { level: LevelId; count: num
   const [pageCount, setPageCount] = useState(1);
   const pages = useMemo(() => makeSheets(level, count, pageCount, seed), [level, count, pageCount, seed]);
   const lv = levelOf(level);
+  // Counts the print from this screen, whether from the button or the browser's own menu.
+  useEffect(() => {
+    const onPrint = () => countUse('print', level);
+    addEventListener('beforeprint', onPrint);
+    return () => removeEventListener('beforeprint', onPrint);
+  }, [level]);
 
   return (
     <section class="screen print-screen">

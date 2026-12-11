@@ -25,6 +25,15 @@ export const PLAYERS_PER_IP_PER_DAY = 50;
 /** Runs one internet address can post in a day: 10 players' full daily allowance. */
 export const RUNS_PER_IP_PER_DAY = 10 * db.RUNS_PER_DAY;
 
+/** Rounds finished and sheets printed that one internet address can add to the usage counts in a day. Past it, the rest are dropped quietly. */
+export const EVENTS_PER_IP_PER_DAY = 500;
+
+/**
+ * The kinds of use the app counts (POST /events). `quiz` and `adventure`: a round finished in the
+ * game; `print`: the game's worksheet maker printed; `print-page`: a worksheet page on the site printed.
+ */
+export const USAGE_KINDS = new Set(['quiz', 'adventure', 'print', 'print-page']);
+
 /**
  * The shortest time, from its ticket to posting it, that a run claiming the most carrots its
  * level allows must have taken. A top run needs at least 30 right answers (15 meadow questions
@@ -67,6 +76,7 @@ async function route(request: Request, env: Env, now: number): Promise<Response>
   if (path === '/players') return only(method, ['POST'], () => register(request, env, now));
   if (path === '/runs') return only(method, ['POST'], () => postRun(request, env, now));
   if (path === '/runs/start') return only(method, ['POST'], () => startRun(request, env, now));
+  if (path === '/events') return only(method, ['POST'], () => countUse(request, env, now));
   if (path === '/leaderboard') return only(method, ['GET'], () => getLeaderboard(url, env));
 
   const rename = path.match(/^\/players\/([^/]+)\/name$/);
@@ -172,6 +182,21 @@ async function postRun(request: Request, env: Env, now: number): Promise<Respons
   return json(200, { total: mine.total, rank: mine.rank });
 }
 
+/**
+ * POST /events: one more round finished or sheet printed, for the daily usage counts. The body
+ * names only the kind, the language and the level or page: nothing about the player or device.
+ * Browsers send it with sendBeacon as text/plain, so it needs no CORS preflight and reads no answer.
+ */
+async function countUse(request: Request, env: Env, now: number): Promise<Response> {
+  const body = await readJson(request);
+  if (body === BAD_JSON) return json(400, { error: 'bad_json' });
+  const use = parseUse(body);
+  if (!use) return json(400, { error: 'bad_event' });
+  const day = dayOf(now);
+  if (await withinDaily(request, env, 'events', day, EVENTS_PER_IP_PER_DAY)) await db.bumpUsage(env.DB, { day, ...use });
+  return new Response(null, { status: 204 });
+}
+
 /** GET /leaderboard?player=<id>: the top 10, plus where this player stands. */
 async function getLeaderboard(url: URL, env: Env): Promise<Response> {
   const player = url.searchParams.get('player');
@@ -201,6 +226,18 @@ function parseRun(body: unknown): Run | null {
   if (typeof level !== 'number' || !LEVELS.has(level)) return null;
   if (!Number.isInteger(carrots) || (carrots as number) < 0 || (carrots as number) > maxRunCarrots(level as LevelId)) return null;
   return { runId: runId.toLowerCase(), playerId, code, level: level as LevelId, carrots: carrots as number };
+}
+
+const LANG = /^[a-z]{2}(-[A-Z]{2})?$/;
+const DETAIL = /^[a-z0-9-]{1,40}$/;
+
+function parseUse(body: unknown): { kind: string; lang: string; detail: string } | null {
+  if (!isObject(body)) return null;
+  const { kind, lang, detail } = body;
+  if (typeof kind !== 'string' || !USAGE_KINDS.has(kind)) return null;
+  if (typeof lang !== 'string' || !LANG.test(lang)) return null;
+  if (typeof detail !== 'string' || !DETAIL.test(detail)) return null;
+  return { kind, lang, detail };
 }
 
 // ---- Limits per internet address ----

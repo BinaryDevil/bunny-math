@@ -237,3 +237,14 @@ export async function leaderboard(
   const near = [...(ahead ? [toEntry(ahead, mine.rank - 1)] : []), me, ...(behind ? [toEntry(behind, mine.rank + 1)] : [])];
   return { top: best, me, near };
 }
+
+/** Adds one to today's count of this kind of use (see migrations/0004_usage.sql). */
+export async function bumpUsage(db: D1Database, u: { day: number; kind: string; lang: string; detail: string }): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO usage_counts (day, kind, lang, detail, n) VALUES (?1, ?2, ?3, ?4, 1)
+       ON CONFLICT (day, kind, lang, detail) DO UPDATE SET n = n + 1`,
+    )
+    .bind(u.day, u.kind, u.lang, u.detail)
+    .run();
+}

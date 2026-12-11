@@ -4,12 +4,17 @@ import { sitemap, worksheetPages } from './src/pages/worksheets';
 
 /** Writes the static worksheet pages and sitemap.xml next to the app (see src/pages/worksheets.ts). */
 function worksheetSite(): Plugin {
+  // The leaderboard server, where a printed page is counted (see usageScript). Unset: no count.
+  let api: string | undefined;
   return {
     name: 'worksheet-pages',
     apply: 'build',
+    configResolved(config) {
+      api = config.env.VITE_LEADERBOARD_URL;
+    },
     generateBundle(_, bundle) {
       const css = Object.keys(bundle).filter((f) => f.endsWith('.css'));
-      for (const { path, html } of worksheetPages(css)) this.emitFile({ type: 'asset', fileName: path, source: html });
+      for (const { path, html } of worksheetPages(css, { api })) this.emitFile({ type: 'asset', fileName: path, source: html });
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
     },
   };
