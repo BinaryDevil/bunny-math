@@ -2,13 +2,13 @@
 
 Cute maths practice for kids around 4 to 9: adding and taking away, or all four operations. Play it at **[bunnyland.app](https://bunnyland.app)**, the home of the Bunny games.
 
-There are no accounts. Progress is saved on the device. Only two things ever go to a server: the optional carrot leaderboard, under a made-up name, and a daily count of rounds finished and sheets printed, with nothing about who or which device (see [worker/README.md](worker/README.md#usage-counts)).
+There are no accounts. Progress is saved on the device, and the 💾 button in the sticker book gives a backup link that brings it back on another device or after the browser cleared it (the progress rides in the link itself, after the #, so it never reaches a server). Only two things ever go to a server: the optional carrot leaderboard, under a made-up name, and a daily count of rounds finished and sheets printed, with nothing about who or which device (see [worker/README.md](worker/README.md#usage-counts)).
 
 ## What's in it
 
 **Practice**
 - Two modes, picked on the first visit and switchable from the home screen:
-  - **Add & take away**, 4 levels, one per number range: up to 10 for the youngest (only plain one-digit "a + b = ?" and "a − b = ?"; no Adventure), up to 20, up to 100 and up to 1000. Each of the last three mixes the older, narrower levels (past 10 and within 20; no carrying, carrying/borrowing and two-digit sums; three-digit sums with one carry, then with lots of carrying), and a quiz goes from the easiest of them to the hardest. The older levels are kept for share codes and worksheet pages.
+  - **Add & take away**, 4 levels, one per number range: up to 10 for the youngest (only plain one-digit "a + b = ?" and "a − b = ?", and its Adventure stays up to 10 too), up to 20, up to 100 and up to 1000. Each of the last three mixes the older, narrower levels (past 10 and within 20; no carrying, carrying/borrowing and two-digit sums; three-digit sums with one carry, then with lots of carrying), and a quiz goes from the easiest of them to the hardest. The older levels are kept for share codes and worksheet pages.
   - **All four**, 4 levels: tables of 2, 5 and 10; tables up to 5; tables up to 10; two-digit × and ÷ by one digit. Two thirds of the questions are × or ÷.
 - 5 question types: type the answer, pick the answer, missing number, compare (< = >), picture stories. The youngest's level only asks "type the answer".
 - Missed questions come back at the end; results show stars, skills, and a sticker reward
@@ -21,10 +21,11 @@ There are no accounts. Progress is saved on the device. Only two things ever go 
 - [bunnyland.app/worksheets/7-times-table/](https://bunnyland.app/worksheets/7-times-table/): a page for each times table from 2 to 10, with 20 questions on that table only (multiplying both ways round, a missing number, dividing), the table itself to look up, and a link to practice it in the app, in every language too.
 - [bunnyland.app/worksheets/grade-2/](https://bunnyland.app/worksheets/grade-2/): a page for each school grade from 1 to 3, linking to the sheets that fit it, easiest first. Taiwan, China, Japan, Korea and Germany teach all the times tables in grade 2, the others mostly in grade 3, so the lists follow the page's language (`gradeSheets`).
 - The game itself has a page per language too: English at [bunnyland.app](https://bunnyland.app/), the others at `/zh-tw/`, `/fr/` and so on (`homePages`). Each is the same app, opening in that language, with its own title, description and link preview, so search engines list the game in every language. The worksheet pages' "Bunny Math" links go to the game page in their language.
+- Level, times table and chart pages hold 10 sheets each (`SHEETS`). The first is the page itself, the same on every build and what search engines see; "🔄 New sheet" swaps in the next, and after a print the page opens on the next sheet, so a parent who comes back gets new questions. Without JavaScript the first sheet stays and the button doesn't show.
 - Made by `npm run build`, together with `sitemap.xml`. Page addresses (`SLUGS`, `tableSlug` and `gradeSlug` in `src/pages/worksheets.ts`) must never change, because search results link to them.
 
 **Adventure** (meet Rascal, Bunny's mischievous twin)
-- Every level except the youngest's (with Adventure on, Home doesn't list it). In "+ −", meadow 3 and the showdowns get harder within the level's own number range.
+- Every level. In "+ −", meadow 3 and the showdowns get harder within the level's own number range, so Up to 10 never adds past 10 (its harder meadows use its toughest sums, like 9 + 1 and 10 − 7, and it keeps to plain "a + b = ?" questions).
 - Cross 3 meadows of questions with 3 hearts, then beat Rascal in a showdown at the end of each one
 - Right answers win carrots: harder levels and harder sums pay more
 - New things unlock one run at a time: treats at rest stops (lucky clover, carrot cake, magnifier), then a Sunny or Tricky path, then a tougher Rascal after 3 wins
@@ -84,8 +85,11 @@ The build uses relative paths, so it also works under a sub-path like `bunnyland
 - `src/lib/leaderboard.ts`: talks to the leaderboard server, with an offline queue
 - `src/lib/usage.ts`: the daily count of rounds and prints
 - `src/lib/names.ts`: the word lists for leaderboard names, shared with the server. Only add words to the end.
-- `src/lib/storage.ts`: everything saved on the device
+- `src/lib/storage.ts`: everything saved on the device. Once there is progress, it asks the browser to keep it (`keepSaved`)
+- `src/lib/backup.ts`: the backup link for progress (`#restore=…`); opening one adds its progress to the device's
+- `src/lib/back.ts`: the back button (and swipe back) inside the app: it stays in the app, and in a quiz or Adventure asks "Stop?" first
 - `src/lib/worksheet.ts`: the questions on a printed sheet, shared by the app and the worksheet pages
+- `src/pages/offline.ts`: the service worker (`sw.js`, written by the build), which keeps the game on the device so it opens and plays with no internet. Pages come from the internet first and fall back to the saved copy; the leaderboard and the daily counts go to their server untouched.
 - `src/pages/worksheets.ts`: the static worksheet pages, the game's page in each language and the sitemap, written into `dist/` by a small plugin in `vite.config.ts`
 - `src/components/`: the screens (home, quiz, results, adventure, leaderboard, sticker book, worksheet) and the two bunnies (`Bunny.tsx`, `Rascal.tsx`)
 - `src/i18n/`: translations, one file per language, plus `pages.ts` for the worksheet pages (see below)

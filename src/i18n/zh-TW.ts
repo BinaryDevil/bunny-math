@@ -384,6 +384,12 @@ export const zhTW: Messages = {
   'code.go': '開始玩！',
   'code.delete': '刪除',
   'code.close': '關閉',
+  'backup.title': '儲存我的進度',
+  'backup.body': '請保存這個連結。在任何裝置上打開它，就能找回貼紙、星星和紅蘿蔔。',
+  'restore.title': '找回儲存的進度？',
+  'restore.body': '會加到這台裝置已有的進度上，這裡的進度不會遺失。',
+  'restore.yes': '找回進度',
+  'restore.no': '先不要',
 
   // 排行榜
   'lb.title': '紅蘿蔔冠軍榜',

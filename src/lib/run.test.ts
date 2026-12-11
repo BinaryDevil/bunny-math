@@ -206,6 +206,33 @@ describe('where the challenge comes from', () => {
       expect(run.stage.kind).toBe('won');
     }
   });
+  it('Up to 10 stays up to 10 the whole run: plain one-digit sums, never adding past 10', () => {
+    for (const path of ['sunny', 'tricky'] as const) {
+      for (const m of [0, 1, 2]) {
+        expect(meadowSpec(21, m, path)).toEqual({ level: 21, hard: path === 'tricky' || m === 2 });
+        expect(showdownSpec(21, m, path)).toEqual({ level: 21, hard: true });
+      }
+    }
+    for (const seed of [1, 77, 4242, 90210]) {
+      for (const path of ['sunny', 'tricky'] as const) {
+        let run = startRun({ level: 21, seed, depth: 3 });
+        let asked = 0;
+        for (let i = 0; i < 500 && run.stage.kind !== 'won' && run.stage.kind !== 'lost'; i++) {
+          if (run.stage.kind === 'rest') run = pickTreat(run, run.stage.offer[0]);
+          else if (run.stage.kind === 'doors') run = choosePath(run, path);
+          else {
+            const { q } = current(run)!;
+            expect(q.kind).toBe('type');
+            expect(Math.max(q.fact.a, q.fact.b, q.fact.c)).toBeLessThanOrEqual(10);
+            asked++;
+            run = answer(run, 'first');
+          }
+        }
+        expect(run.stage.kind).toBe('won');
+        expect(asked).toBeGreaterThan(15);
+      }
+    }
+  });
   it('at the top level, hard picks stand in for the next level', () => {
     expect(meadowSpec(6, 1, 'tricky')).toEqual({ level: 6, hard: true });
     expect(meadowSpec(6, 2, 'sunny')).toEqual({ level: 6, hard: true });
@@ -221,7 +248,7 @@ describe('carrots', () => {
     expect(perfectRun(32, 0).carrots).toBeGreaterThan(perfectRun(31, 0).carrots);
   });
   it('a perfect run never goes over the server limit', () => {
-    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 31, 32, 33] as const) {
+    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 21, 31, 32, 33] as const) {
       for (const depth of [0, 3]) {
         for (const path of ['sunny', 'tricky'] as const) {
           const run = perfectRun(level, depth, path);

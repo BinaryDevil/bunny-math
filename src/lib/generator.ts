@@ -33,8 +33,8 @@ export const MODES: Record<Mode, { signs: string }> = {
  */
 export const LEVELS: readonly Level[] = [
   // For the youngest: plain "3 + 4 = ?" and "7 − 2 = ?" with one-digit numbers. No missing numbers,
-  // compare or stories, and no Adventure (Rascal, hearts and carrots are for the older levels).
-  { id: 21, mode: 'plus', example: '3 + 4', kinds: ['type'], adventure: false },
+  // compare or stories. Its Adventure stays up to 10 too (see stepUp).
+  { id: 21, mode: 'plus', example: '3 + 4', kinds: ['type'] },
   { id: 31, mode: 'plus', example: '8 + 5', topics: [22, 1] },
   { id: 32, mode: 'plus', example: '46 + 37', topics: [2, 3, 4] },
   { id: 33, mode: 'plus', example: '503 − 167', topics: [5, 6] },
@@ -73,9 +73,11 @@ export function nextLevel(id: LevelId): LevelId | null {
  * A step harder, for Adventure's later meadows and showdowns, in a run at `runLevel`.
  * A level that mixes older ones stays in its own number range: one step up is its hardest part
  * (Up to 100 → its two-digit sums), and there it stops (null: hard picks stand in).
+ * Up to 10 has no step up at all, so a six-year-old's Adventure never adds past 10.
  * Every other level keeps the order it always had, so a share code plays the same run as before.
  */
 export function stepUp(runLevel: LevelId, from: LevelId): LevelId | null {
+  if (runLevel === 21) return null;
   const topics = levelOf(runLevel).topics;
   if (topics) return from === runLevel ? topics[topics.length - 1] : null;
   const list = LEVELS.filter((l) => l.mode === levelOf(from).mode && !l.topics);

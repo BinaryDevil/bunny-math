@@ -147,6 +147,34 @@ export function save(s: Saved) {
   }
 }
 
+let askedToKeep = false;
+
+/**
+ * Asks the browser to keep the app's storage, once there is progress worth keeping. Browsers may
+ * otherwise clear it to free space, and Safari clears a site's storage after 7 days of use
+ * without a visit (unless the app is on the Home Screen). The browser decides, and says nothing:
+ * Chrome and Safari grant it quietly or not at all. Firefox would ask with a pop-up, and only
+ * clears storage when the disk is nearly full, so it isn't asked.
+ */
+export function keepSaved(s: Saved, nav: Navigator | undefined = typeof navigator === 'undefined' ? undefined : navigator) {
+  if (askedToKeep || !nav?.storage?.persist) return;
+  if (!(s.stickers.length || s.adv.runsPlayed || Object.keys(s.best).length)) return;
+  if (/Firefox\//.test(nav.userAgent) && !/FxiOS/.test(nav.userAgent)) return;
+  askedToKeep = true;
+  void (async () => {
+    try {
+      if (!(await nav.storage.persisted())) await nav.storage.persist();
+    } catch {
+      // Not allowed here (say, in a private window): progress is still saved, just not kept for sure.
+    }
+  })();
+}
+
+/** For tests: forget that the browser was already asked. */
+export const resetKeepSaved = () => {
+  askedToKeep = false;
+};
+
 export const STICKERS = [
   '🍓', '🦄', '🌈', '🐱', '🌸', '🧁', '🎀', '🐰', '🍉', '🦋', '🐢', '🌙',
   '🍭', '🐼', '🍒', '🌻', '🐬', '🦊', '🍪', '🎈', '🐧', '🌷', '🐝', '🍩',

@@ -384,6 +384,12 @@ export const pt: Messages = {
   'code.go': 'Jogar!',
   'code.delete': 'Apagar',
   'code.close': 'Fechar',
+  'backup.title': 'Salvar meu progresso',
+  'backup.body': 'Guarde este link. Abra-o em qualquer aparelho para recuperar figurinhas, estrelas e cenouras.',
+  'restore.title': 'Recuperar o progresso salvo?',
+  'restore.body': 'Ele se soma ao que já está neste aparelho, então nada se perde.',
+  'restore.yes': 'Recuperar',
+  'restore.no': 'Agora não',
 
   // Leaderboard
   'lb.title': 'Craques da Cenoura',

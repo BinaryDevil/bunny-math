@@ -37,15 +37,15 @@ describe('share codes', () => {
     expect(encodeCode(cases[2])).toBe('🦁🍋🍇🐢🍓');
   });
 
-  it('has Adventure codes for the "+ −" levels 31–33', () => {
-    for (const level of [31, 32, 33] as const) {
+  it('has Adventure codes for the "+ −" levels 21 and 31–33', () => {
+    for (const level of [21, 31, 32, 33] as const) {
       const c: ShareCode = { adventure: true, level, depth: 2, seed: 9 };
       expect(decodeCode(encodeCode(c))).toEqual(c);
     }
   });
 
-  it('has no Adventure codes for levels 21–22, which have no Adventure', () => {
-    for (const level of [21, 22] as const) expect(decodeCode(encodeCode({ adventure: true, level, depth: 0, seed: 9 }))).toBeNull();
+  it('has no Adventure codes for level 22, which has no Adventure', () => {
+    expect(decodeCode(encodeCode({ adventure: true, level: 22, depth: 0, seed: 9 }))).toBeNull();
   });
 
   it('ignores spaces and emoji variation selectors', () => {

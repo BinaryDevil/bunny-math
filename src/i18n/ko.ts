@@ -389,6 +389,12 @@ export const ko: Messages = {
   'code.go': '놀자!',
   'code.delete': '지우기',
   'code.close': '닫기',
+  'backup.title': '진행 저장하기',
+  'backup.body': '이 링크를 잘 보관하세요. 어느 기기에서든 열면 스티커, 별, 당근을 되찾을 수 있어요.',
+  'restore.title': '저장한 진행을 되찾을까요?',
+  'restore.body': '이 기기에 있는 진행에 더해지니까 여기 있는 건 사라지지 않아요.',
+  'restore.yes': '되찾기',
+  'restore.no': '나중에',
 
   // Leaderboard
   'lb.title': '당근 챔피언',

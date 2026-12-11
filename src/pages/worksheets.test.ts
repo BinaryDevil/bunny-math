@@ -5,13 +5,17 @@ import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { GRID_SIZE, GRID_SLUG, gridBlanks, homePages, ogImage, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, WINTER_DAYS, WINTER_LANGS, WINTER_PLAN, WINTER_SLUG, TEACHERS_SLUG, GUIDE_SLUG, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, homePages, ogImage, PAGE_LEVELS, QUESTIONS, SHEETS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, WINTER_DAYS, WINTER_LANGS, WINTER_PLAN, WINTER_SLUG, TEACHERS_SLUG, GUIDE_SLUG, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
 const byPath = new Map(pages.map((p) => [p.path, p.html]));
 // happy-dom would try to fetch the stylesheet, so it is renamed before parsing.
-const doc = (path: string) => new DOMParser().parseFromString(byPath.get(path)!.replace(/rel="stylesheet"/g, 'rel="css"'), 'text/html');
+const parse = (html: string) => new DOMParser().parseFromString(html.replace(/rel="stylesheet"/g, 'rel="css"'), 'text/html');
+/** The page as it first shows. The other sheets for "New sheet" are left out: parsing all of them, page after page, runs out of memory. */
+const doc = (path: string) => parse(byPath.get(path)!.replace(/<template data-sheet>[\s\S]*?<\/template>/g, ''));
+/** The page with every sheet "New sheet" can show. */
+const fullDoc = (path: string) => parse(byPath.get(path)!);
 
 const hrefsOf = (path: string) => [...doc(path).querySelectorAll('.lv-list a')].map((a) => a.getAttribute('href')!);
 
@@ -87,7 +91,7 @@ describe('worksheet pages', () => {
       expect(d.querySelectorAll('.ws-q'), path).toHaveLength(QUESTIONS);
       expect(d.querySelectorAll('.ws-key li'), path).toHaveLength(QUESTIONS);
     }
-  });
+  }, 60_000);
 
   it('gives search engines a title, description, canonical address and every translation', () => {
     for (const { path } of pages) {
@@ -101,6 +105,55 @@ describe('worksheet pages', () => {
       expect(d.querySelectorAll('h1'), path).toHaveLength(1);
       for (const s of d.querySelectorAll('script[type="application/ld+json"]')) expect(() => JSON.parse(s.textContent!)).not.toThrow();
     }
+  }, 60_000);
+
+  it('holds more sheets for "New sheet", each with its own questions, and shows the first without JavaScript', () => {
+    for (const path of ['worksheets/addition-subtraction-within-20/index.html', 'fr/worksheets/7-times-table/index.html', `zh-tw/worksheets/${GRID_SLUG}/index.html`]) {
+      const d = fullDoc(path);
+      const sheets = [d.querySelector('[data-sheets]')!.innerHTML, ...[...d.querySelectorAll('template[data-sheet]')].map((t) => t.innerHTML)];
+      expect(sheets, path).toHaveLength(SHEETS);
+      expect(new Set(sheets).size, path).toBe(SHEETS);
+      for (const html of sheets) {
+        const sheet = new DOMParser().parseFromString(html, 'text/html');
+        expect(sheet.querySelectorAll('.ws-page'), path).toHaveLength(1);
+        expect(sheet.querySelectorAll('.ws-answers'), path).toHaveLength(1);
+        if (!path.includes(GRID_SLUG)) expect(sheet.querySelectorAll('.ws-q'), path).toHaveLength(QUESTIONS);
+      }
+      // The button only shows once the script runs.
+      expect(d.querySelector('[data-new-sheet]')!.hasAttribute('hidden'), path).toBe(true);
+    }
+    // Every language opens on the same first sheet.
+    const first = doc('worksheets/addition-subtraction-within-20/index.html').querySelector('[data-sheets] .ws-q')!.textContent;
+    expect(first).toBe(doc('fr/worksheets/addition-subtraction-within-20/index.html').querySelector('[data-sheets] .ws-q')!.textContent);
+  });
+
+  it('"New sheet" swaps sheets, and after a print the next visit opens on a new one', () => {
+    const path = 'worksheets/addition-subtraction-within-20/index.html';
+    const page = fullDoc(path);
+    const script = [...page.querySelectorAll('script:not([type])')].map((s) => s.textContent!).find((s) => s.includes('data-sheets'))!;
+    const visit = () => {
+      document.body.innerHTML = page.body.innerHTML;
+      new Function(script)();
+      return {
+        first: () => document.querySelector('[data-sheets] .ws-q')!.textContent,
+        button: document.querySelector<HTMLButtonElement>('[data-new-sheet]')!,
+      };
+    };
+    localStorage.clear();
+    const a = visit();
+    expect(a.button.hidden).toBe(false);
+    const s0 = a.first();
+    a.button.click();
+    const s1 = a.first();
+    expect(s1).not.toBe(s0);
+    for (let i = 0; i < SHEETS; i++) a.button.click();
+    expect(a.first()).toBe(s1);
+    // Printed sheet 2 (index 1): the next visit opens on sheet 3.
+    dispatchEvent(new Event('beforeprint'));
+    const b = visit();
+    expect([s0, s1]).not.toContain(b.first());
+    localStorage.clear();
+    document.body.innerHTML = '';
   });
 
   it('is written in its own language', () => {
@@ -296,7 +349,7 @@ describe('sitemap', () => {
 
 describe('print counts', () => {
   it('are off unless the server address is given', () => {
-    expect(pages.some((p) => p.html.includes('beforeprint'))).toBe(false);
+    expect(pages.some((p) => p.html.includes('sendBeacon'))).toBe(false);
   });
 
   it('send only the page and its language', () => {

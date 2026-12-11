@@ -1080,3 +1080,7 @@ body, .puffy, .level, .q-card, .feedback, .dialog, .seg { transition: background
 }
 /* "Start adventure!" is longer than "Start!" in every language: keep it on one line on phones. */
 :root[data-night] .start { font-size: clamp(20px, min(4dvh, 7vw), 34px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Backup link for progress (sticker book) */
+.backup-link { width: 100%; min-width: 0; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--ink-soft); background: var(--paper); color: var(--ink); text-overflow: ellipsis; }
+.restore-what { font-weight: 800; font-size: 22px; }

@@ -11,7 +11,8 @@
  *   /worksheets/grade-2/                  the sheets that fit one school grade, 1 to 3
  *   /zh-tw/worksheets/winter-break/       Taiwan only: 15 days of winter break sheets for grades 1 to 3
  *
- * Each sheet uses a fixed seed, so a page shows the same questions on every build.
+ * Each sheet uses a fixed seed, so a page shows the same questions on every build. Level, times
+ * table and chart pages hold more sheets for a "New sheet" button (see SHEETS).
  * The page's words are in src/i18n/pages.ts, the sheet's in the app's own messages, and the
  * printed sheet uses the app's own styles.
  */
@@ -118,6 +119,34 @@ const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 /** Same seed in every language, so a translated page shows the same sums. */
 const seedFor = (level: LevelId) => 1000 + level;
 
+/**
+ * How many sheets a page holds. The first is the page itself, the same on every build (and what
+ * search engines see); the others wait in <template>s for the "New sheet" button. After a print,
+ * the page opens on the next sheet, so a parent who comes back gets new questions.
+ */
+export const SHEETS = 10;
+/** The seed of a page's other sheets: far apart, so no two sheets of any page share one. */
+const variantSeed = (seed: number, v: number) => seed + 10000 * v;
+
+/** The first sheet, then the others in <template>s, and the script behind "New sheet". */
+function sheetSet(make: (v: number) => string): string {
+  const rest = Array.from({ length: SHEETS - 1 }, (_, i) => `<template data-sheet>${make(i + 1)}</template>`).join('\n');
+  return `<div class="ws-set" data-sheets>
+${make(0)}
+</div>
+${rest}
+<script>${NEW_SHEET_SCRIPT}</script>`;
+}
+
+/**
+ * Shows the button, swaps sheets on a tap, and remembers the printed one (per page, on this
+ * device only) so the next visit opens on a new one. Without JavaScript the first sheet stays.
+ */
+const NEW_SHEET_SCRIPT = `(function(){var box=document.querySelector('[data-sheets]'),ts=document.querySelectorAll('template[data-sheet]'),btn=document.querySelector('[data-new-sheet]');if(!box||!btn||!ts.length)return;var first=box.innerHTML,n=ts.length+1,i=0,key='bunny-math:sheet:'+location.pathname;function show(k){i=(k%n+n)%n;box.innerHTML=i?ts[i-1].innerHTML:first}try{var last=localStorage.getItem(key);if(last!==null&&/^[0-9]+$/.test(last))show(+last+1)}catch(e){}btn.hidden=false;btn.addEventListener('click',function(){show(i+1)});addEventListener('beforeprint',function(){try{localStorage.setItem(key,String(i))}catch(e){}})})();`;
+
+/** The "New sheet" button, hidden until the script above shows it. */
+const newSheetButton = () => `<button class="puffy" type="button" data-new-sheet hidden>${px('page.new')}</button>`;
+
 function box(circle = false) {
   return `<span class="box${circle ? ' circle' : ''}"></span>`;
 }
@@ -138,8 +167,8 @@ function questionHtml(q: Question): string {
   }
 }
 
-function sheetHtml(level: LevelId): string {
-  const [questions] = makeSheets(level, QUESTIONS, 1, seedFor(level));
+function sheetHtml(level: LevelId, v = 0): string {
+  const [questions] = makeSheets(level, QUESTIONS, 1, variantSeed(seedFor(level), v));
   return `<article class="sheet-paper ws-page">
 <header class="ws-head"><div><p class="ws-title">${tx('app.name')} 🐰</p><p class="ws-sub">${tx(`level.${level}.name` as MessageKey)} · ${tx(`level.${level}.blurb` as MessageKey)}</p></div>
 <div class="ws-lines"><span>${tx('ws.name')} ____________________</span><span>${tx('ws.date')} ____________</span></div></header>
@@ -153,8 +182,8 @@ ${questions.map((q, i) => `<div class="ws-q"><span class="n">${i + 1}.</span><sp
 }
 
 /** 20 questions on one times table: n × k both ways round, a missing number, and dividing by n. Fixed seed per table. */
-export function tableQuestions(n: Table): Question[] {
-  const r = makeRng(3000 + n);
+export function tableQuestions(n: Table, v = 0): Question[] {
+  const r = makeRng(variantSeed(3000 + n, v));
   const ks = () => r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const times = ks().map((k, i): Question => {
     const flip = r.chance(0.4);
@@ -170,8 +199,8 @@ export function tableQuestions(n: Table): Question[] {
   return r.shuffle([...times, ...missing, ...divide]);
 }
 
-function tableSheetHtml(n: Table): string {
-  const questions = tableQuestions(n);
+function tableSheetHtml(n: Table, v = 0): string {
+  const questions = tableQuestions(n, v);
   return `<article class="sheet-paper ws-page">
 <header class="ws-head"><div><p class="ws-title">${tx('app.name')} 🐰</p><p class="ws-sub">${px('page.tt', { n })}</p></div>
 <div class="ws-lines"><span>${tx('ws.name')} ____________________</span><span>${tx('ws.date')} ____________</span></div></header>
@@ -270,11 +299,11 @@ function chartHtml(blank?: boolean[][]): string {
   return `<table class="ws-chart">${head}${rows.join('')}</table>`;
 }
 
-function gridSheetHtml(): string {
+function gridSheetHtml(v = 0): string {
   return `<article class="sheet-paper ws-page">
 <header class="ws-head"><div><p class="ws-title">${tx('app.name')} 🐰</p><p class="ws-sub">${px('page.grid')}</p></div>
 <div class="ws-lines"><span>${tx('ws.name')} ____________________</span><span>${tx('ws.date')} ____________</span></div></header>
-${chartHtml(gridBlanks())}
+${chartHtml(gridBlanks(variantSeed(GRID_SEED, v)))}
 <p class="ws-how">${px('page.grid.how')}</p>
 </article>
 <article class="sheet-paper ws-answers"><p class="ws-title">${tx('ws.answers')}</p>
@@ -298,6 +327,7 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 .page-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0 24px; }
 .page-actions .puffy { min-height: 52px; padding: 8px 22px; font-size: 19px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; }
 .page-actions .puffy.berry { color: #fff; }
+.page-actions [hidden] { display: none; }
 .page h2 { font-size: 22px; margin: 28px 0 10px; }
 .lv-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .lv-list a { display: block; height: 100%; padding: 12px 16px; background: var(--card); border: var(--line) solid var(--ink); border-radius: var(--r-md); text-decoration: none; }
@@ -403,9 +433,9 @@ function levelPage(lang: Lang, level: LevelId, css: string[]): Page {
 <nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
 <h1>${esc(h1)}</h1>
 <p class="lead">${esc(desc)}</p>
-<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
+<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button>${newSheetButton()}<a class="puffy" href="${play}">${px('page.play')}</a></div>
 </div>
-${sheetHtml(level)}
+${sheetSet((v) => sheetHtml(level, v))}
 <section class="no-print">
 <p class="tt-note">${px('page.intro')}</p>
 <p class="fresh">${px('page.fresh')}</p>
@@ -456,9 +486,9 @@ function gridPage(lang: Lang, css: string[]): Page {
 <nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
 <h1>${esc(h1)}</h1>
 <p class="lead">${esc(desc)}</p>
-<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
+<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button>${newSheetButton()}<a class="puffy" href="${play}">${px('page.play')}</a></div>
 </div>
-${gridSheetHtml()}
+${sheetSet(gridSheetHtml)}
 <section class="no-print">
 <p class="tt-note">${px('page.grid.intro')}</p>
 ${tableCards(lang, root)}
@@ -509,9 +539,9 @@ function tablePage(lang: Lang, n: Table, css: string[]): Page {
 <nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
 <h1>${esc(h1)}</h1>
 <p class="lead">${esc(desc)}</p>
-<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
+<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button>${newSheetButton()}<a class="puffy" href="${play}">${px('page.play')}</a></div>
 </div>
-${tableSheetHtml(n)}
+${sheetSet((v) => tableSheetHtml(n, v))}
 <section class="no-print">
 <p class="tt-note">${px('page.tt.intro')}</p>
 <h2>${px('page.tt.list', { n })}</h2>

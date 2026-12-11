@@ -15,9 +15,9 @@ export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
  * 31–33 mix older levels: each question pays its own part's tier, and this is the level's
  * badge and bonuses, from the middle of its range.
  */
-export const LEVEL_TIER: Record<AdventureLevelId, Tier> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 11: 1, 12: 2, 13: 4, 14: 5, 31: 1, 32: 3, 33: 5 };
+export const LEVEL_TIER: Record<AdventureLevelId, Tier> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 11: 1, 12: 2, 13: 4, 14: 5, 21: 1, 31: 1, 32: 3, 33: 5 };
 
-/** Any level's tier. Levels 21–22 (the youngest's, and the older one now part of 31) have no Adventure, so no tier of their own: they count as the easiest. */
+/** Any level's tier. Level 22 (now part of 31) has no Adventure, so no tier of its own: it counts as the easiest. */
 export const tierOfLevel = (level: LevelId): Tier => (level in LEVEL_TIER ? LEVEL_TIER[level as AdventureLevelId] : 1);
 
 /** What one right answer is worth. Tricky-path "hard picks" count as half a tier up. */
