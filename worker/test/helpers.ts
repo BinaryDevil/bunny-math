@@ -70,6 +70,7 @@ export async function resetDb() {
     env.DB.prepare('DELETE FROM runs'),
     env.DB.prepare('DELETE FROM run_tickets'),
     env.DB.prepare('DELETE FROM ip_counts'),
+    env.DB.prepare('DELETE FROM usage_counts'),
     env.DB.prepare('DELETE FROM players'),
     env.DB.prepare('DELETE FROM rank_bands'),
   ]);

@@ -2,7 +2,7 @@
 
 Cute maths practice for kids around 4 to 9: adding and taking away, or all four operations. Play it at **[bunnyland.app](https://bunnyland.app)**, the home of the Bunny games.
 
-There are no accounts. Progress is saved on the device. The only thing that ever goes to a server is the optional carrot leaderboard, under a made-up name.
+There are no accounts. Progress is saved on the device. Only two things ever go to a server: the optional carrot leaderboard, under a made-up name, and a daily count of rounds finished and sheets printed, with nothing about who or which device (see [worker/README.md](worker/README.md#usage-counts)).
 
 ## What's in it
 
@@ -81,6 +81,7 @@ The build uses relative paths, so it also works under a sub-path like `bunnyland
 - `src/lib/carrots.ts`: what Adventure pays in carrots. The leaderboard server uses it too, to turn away impossible scores.
 - `src/lib/codes.ts`: the 5-emoji share codes
 - `src/lib/leaderboard.ts`: talks to the leaderboard server, with an offline queue
+- `src/lib/usage.ts`: the daily count of rounds and prints
 - `src/lib/names.ts`: the word lists for leaderboard names, shared with the server. Only add words to the end.
 - `src/lib/storage.ts`: everything saved on the device
 - `src/lib/worksheet.ts`: the questions on a printed sheet, shared by the app and the worksheet pages

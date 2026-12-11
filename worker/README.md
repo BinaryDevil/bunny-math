@@ -60,6 +60,7 @@ All JSON. Authenticated calls send `Authorization: Bearer <secret>`.
 | `POST /runs/start` `{playerId}` | `201 {runId}`: a ticket for the next run; `401 unauthorized` |
 | `POST /runs` `{runId, playerId, code, level, carrots}` | `200 {total, rank}`; `400 bad_run`, `400 no_ticket`, `400 too_fast`, `401 unauthorized`, `409 run_id_taken`, `429 too_many_runs` |
 | `GET /leaderboard?player=<id>` | `200 {top, me, near}`, entries are `{rank, display, total}` |
+| `POST /events` `{kind, lang, detail}` | `204`: one more round or print for the usage counts (below); `400 bad_event` |
 | `GET /health` | `200 {ok: true}` |
 
 Names are unique by adjective + noun. Only a hash of each secret is stored. A player can post at
@@ -92,3 +93,28 @@ tickets and the player. A trigger takes their carrots out of everyone else's ran
 npx wrangler d1 execute bunny-collection --remote --command "SELECT id, total FROM players WHERE adj = 'Bouncy' AND noun = 'Otter'"
 npx wrangler d1 execute bunny-collection --remote --command "DELETE FROM runs WHERE player_id = 'ID'; DELETE FROM run_tickets WHERE player_id = 'ID'; DELETE FROM players WHERE id = 'ID'"
 ```
+
+## Usage counts
+
+To see whether Bunny Math gets used, the app counts, per day, the rounds finished and sheets
+printed (`POST /events`, table `usage_counts`). A count carries only its kind, the app's language
+and a detail, nothing about the child or the device:
+
+| kind | when | detail |
+| --- | --- | --- |
+| `quiz` | a quiz round ends | level id |
+| `adventure` | an Adventure ends | level id |
+| `print` | the game's worksheet maker prints | level id |
+| `print-page` | a worksheet page on the site prints | the page, like `7-times-table` |
+
+Browsers send it with `sendBeacon` as `text/plain`, so it needs no CORS preflight. One address adds at
+most 500 a day (`EVENTS_PER_IP_PER_DAY`); past that they're dropped quietly.
+
+```sh
+# The last 30 days, by kind
+npx wrangler d1 execute bunny-collection --remote --command "SELECT date(day * 86400, 'unixepoch') AS day, kind, SUM(n) AS n FROM usage_counts WHERE day >= CAST(strftime('%s','now') AS INTEGER) / 86400 - 30 GROUP BY day, kind ORDER BY day, kind"
+# By language
+npx wrangler d1 execute bunny-collection --remote --command "SELECT lang, kind, SUM(n) AS n FROM usage_counts GROUP BY lang, kind ORDER BY n DESC"
+```
+
+The same queries work in the D1 console in the Cloudflare dashboard (without the `npx` line around them).

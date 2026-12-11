@@ -12,6 +12,7 @@ import { activate, browserLangs, detectLang, isLang, LangContext, t, type Lang }
 import { codeFromUrl, encodeCode, shareSeed, type ShareCode } from './lib/codes';
 import { generateQuiz, hasAdventure, levelsFor, nextLevel } from './lib/generator';
 import { flush, prepareRun, submitRun } from './lib/leaderboard';
+import { countUse } from './lib/usage';
 import { randomSeed } from './lib/rng';
 import { depthFor, type Run } from './lib/run';
 import { setAdventureSounds, setSound } from './lib/sound';
@@ -128,6 +129,7 @@ export function App() {
       ...s,
       adv: { ...recordRun(s.adv, { code, carrots: run.carrots, won: run.stage.kind === 'won', meadowsCleared: run.meadowsCleared }), seen: [...seen] },
     }));
+    countUse('adventure', run.level);
     return submitRun({ code, level: run.level, carrots: run.carrots });
   }
 
@@ -139,6 +141,7 @@ export function App() {
     // "Practice more" rounds only ask the skills that were missed, so they don't count towards the level's best.
     // A friend's code may be for another level or mode: only the child's own level counts towards its best.
     const isFullQuiz = !practice && quizLevel === level;
+    countUse('quiz', quizLevel);
     setSaved((s) => ({
       ...s,
       stickers: sticker ? [...s.stickers, sticker] : s.stickers,

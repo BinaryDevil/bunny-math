@@ -322,6 +322,23 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 @media print { .ws-chart :is(th, td) { width: 2.8em; height: 2.8em; } .ws-chart th, .ws-chart th.corner { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 `;
 
+/**
+ * Where a printed page is counted (POST /events on the leaderboard server), or '' for no count.
+ * Set by worksheetPages for the pages it builds.
+ */
+let usageUrl = '';
+
+/**
+ * Counts a print of this page: only the page and its language, nothing about who printed it. Fires
+ * on the page's print buttons and on the browser's own Print menu alike.
+ */
+function usageScript(lang: Lang, dir: string): string {
+  if (!usageUrl) return '';
+  const detail = dir.split('/').filter(Boolean).pop() ?? 'worksheets';
+  const body = JSON.stringify({ kind: 'print-page', lang, detail });
+  return `<script>addEventListener('beforeprint',function(){try{navigator.sendBeacon(${json(usageUrl)},${json(body)})}catch(e){}});</script>\n`;
+}
+
 /** `only`: the page exists in this one language, so it lists no translations and the other languages link to their own index. */
 type Shell = { lang: Lang; level?: PageId; title: string; description: string; body: string; css: string[]; data: unknown[]; only?: boolean; head?: string };
 
@@ -358,7 +375,7 @@ ${alternates}
 <link rel="apple-touch-icon" href="${root}apple-touch-icon.png">
 ${css.map((f) => `<link rel="stylesheet" href="${root}${f}">`).join('\n')}
 <style>${PAGE_CSS}</style>
-${head}${data.map((d) => `<script type="application/ld+json">${json(d)}</script>`).join('\n')}
+${head}${usageScript(lang, dir)}${data.map((d) => `<script type="application/ld+json">${json(d)}</script>`).join('\n')}
 </head>
 <body class="page">
 <div class="page-wrap">
@@ -855,8 +872,9 @@ ${teachersLink(lang, root)}`;
  * Every worksheet page in every language. `css` is the app's built stylesheet(s), from the
  * site root (e.g. "assets/index-abc123.css"), so the printed sheet looks just like the app's.
  */
-export function worksheetPages(css: string[]): Page[] {
+export function worksheetPages(css: string[], opts: { api?: string } = {}): Page[] {
   const before = getLang();
+  usageUrl = opts.api ? `${opts.api.replace(/\/+$/, '')}/events` : '';
   try {
     return LANGS.flatMap(({ id }) => {
       activate(id);
@@ -873,6 +891,7 @@ export function worksheetPages(css: string[]): Page[] {
     });
   } finally {
     activate(before);
+    usageUrl = '';
   }
 }
 
