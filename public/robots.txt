@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+# Share-code links (?code=…, old ?seed=…) only open the game with set questions; they aren't pages of their own.
+Disallow: /*?code=
+Disallow: /*?seed=
+Disallow: /*&code=
 
 Sitemap: https://bunnyland.app/sitemap.xml

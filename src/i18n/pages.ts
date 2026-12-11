@@ -15,7 +15,7 @@ const en = {
   'page.lv.2': 'Addition and subtraction without carrying',
   'page.lv.2.desc': 'Two-digit numbers plus or minus ones or tens, with no carrying or borrowing, like 34 + 5 and 68 − 20.',
   'page.lv.3': 'Addition and subtraction with carrying and borrowing',
-  'page.lv.3.desc': 'Two-digit and one-digit sums that carry or borrow, like 38 + 7 and 52 − 8.',
+  'page.lv.3.desc': 'Carry and borrow sums with two-digit and one-digit numbers, like 38 + 7 and 52 − 8.',
   'page.lv.4': 'Two-digit addition and subtraction',
   'page.lv.4.desc': 'Adding and subtracting two two-digit numbers, with and without carrying, like 46 + 37 and 81 − 29.',
   'page.lv.5': 'Three-digit addition and subtraction',
