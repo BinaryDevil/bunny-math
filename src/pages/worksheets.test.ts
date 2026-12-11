@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, WINTER_DAYS, WINTER_LANGS, WINTER_PLAN, WINTER_SLUG, TEACHERS_SLUG, GUIDE_SLUG, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, homePages, ogImage, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, WINTER_DAYS, WINTER_LANGS, WINTER_PLAN, WINTER_SLUG, TEACHERS_SLUG, GUIDE_SLUG, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
@@ -112,7 +113,11 @@ describe('worksheet pages', () => {
   it('links to the stylesheet, the home page and other levels with paths that work from its folder', () => {
     const d = doc('zh-cn/worksheets/addition-past-10-subtraction-within-10/index.html');
     expect(d.querySelector('link[rel=css]')!.getAttribute('href')).toBe('../../../assets/index-abc.css');
-    expect(d.querySelector('.brand')!.getAttribute('href')).toBe('../../../');
+    // The game in the page's own language: its brand, footer and "Play" links don't drop the language.
+    expect(d.querySelector('.brand')!.getAttribute('href')).toBe('../../../zh-cn/');
+    expect(d.querySelector('.page-foot a')!.getAttribute('href')).toBe('../../../zh-cn/');
+    expect(doc('fr/worksheets/for-teachers/index.html').querySelector('.page-actions a')!.getAttribute('href')).toBe('../../../fr/');
+    expect(doc('worksheets/index.html').querySelector('.brand')!.getAttribute('href')).toBe('../');
     // The youngest's level comes first.
     expect(d.querySelector('.lv-list a')!.getAttribute('href')).toBe('../../../zh-cn/worksheets/addition-subtraction-within-10/');
     expect(doc('worksheets/index.html').querySelector('link[rel=css]')!.getAttribute('href')).toBe('../assets/index-abc.css');
@@ -281,9 +286,10 @@ describe('sitemap', () => {
   it('lists the home page and every worksheet page once', () => {
     const xml = sitemap();
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toHaveLength(pages.length + 1);
+    expect(locs).toHaveLength(pages.length + LANGS.length);
     expect(new Set(locs).size).toBe(locs.length);
     expect(locs).toContain(`${SITE}/`);
+    expect(locs).toContain(`${SITE}/zh-tw/`);
     for (const { path } of pages) expect(locs).toContain(`${SITE}/${path.replace(/index\.html$/, '')}`);
   });
 });
@@ -304,5 +310,46 @@ describe('print counts', () => {
     // Every page counts, and nothing else on it changes.
     expect(counted.every((p) => p.html.includes('beforeprint'))).toBe(true);
     expect(counted.map((p) => p.html.replace(/<script>addEventListener\('beforeprint'.*<\/script>\n/, ''))).toEqual(pages.map((p) => p.html));
+  });
+});
+
+describe('the game\'s page in every language', () => {
+  const home = homePages(readFileSync('index.html', 'utf8'));
+  const page = (path: string) => new DOMParser().parseFromString(home.find((p) => p.path === path)!.html, 'text/html');
+  const meta = (d: Document, sel: string) => d.querySelector(sel)!.getAttribute('content');
+
+  it('keeps English at the site root and makes /fr/, /zh-tw/ and so on, each listing all the others', () => {
+    expect(home.map((p) => p.path)).toEqual(LANGS.map((l) => (l.id === 'en' ? 'index.html' : `${l.id.toLowerCase()}/index.html`)));
+    for (const { path } of home) {
+      const alts = [...page(path).querySelectorAll('link[rel=alternate]')].map((l) => [l.getAttribute('hreflang'), l.getAttribute('href')]);
+      expect(alts).toContainEqual(['zh-TW', `${SITE}/zh-tw/`]);
+      expect(alts).toContainEqual(['en', `${SITE}/`]);
+      expect(alts).toContainEqual(['x-default', `${SITE}/`]);
+      expect(alts).toHaveLength(LANGS.length + 1);
+    }
+    expect(page('index.html').documentElement.lang).toBe('en');
+    expect(page('index.html').querySelector('base')).toBeNull();
+  });
+
+  it('gives search results and link previews in the page\'s language, with its own picture', () => {
+    const d = page('zh-tw/index.html');
+    expect(d.documentElement.lang).toBe('zh-TW');
+    expect(d.title).toBe('小兔數學 – 小學數學練習');
+    expect(meta(d, 'meta[name=description]')).toBe(PAGE_MESSAGES['zh-TW']['home.desc']);
+    expect(meta(d, 'meta[property="og:title"]')).toBe('小兔數學 🐰');
+    expect(meta(d, 'meta[property="og:url"]')).toBe(`${SITE}/zh-tw/`);
+    expect(meta(d, 'meta[property="og:image"]')).toBe(`${SITE}/og-zh-tw.png`);
+    expect(d.querySelector('link[rel=canonical]')!.getAttribute('href')).toBe(`${SITE}/zh-tw/`);
+    expect(JSON.parse(d.querySelector('script[type="application/ld+json"]')!.textContent!)).toMatchObject({ name: '小兔數學', url: `${SITE}/zh-tw/` });
+    expect(d.querySelector('noscript')!.innerHTML).toContain('zh-tw/worksheets/');
+    // The same app: its links work from the site root.
+    expect(d.querySelector('base')!.getAttribute('href')).toBe('../');
+    expect(d.querySelector('script[type=module]')!.getAttribute('src')).toBe(page('index.html').querySelector('script[type=module]')!.getAttribute('src'));
+  });
+
+  it('has a link-preview picture for every language, used by the worksheet pages too', () => {
+    for (const { id } of LANGS) expect(existsSync(`public/${ogImage(id)}`), ogImage(id)).toBe(true);
+    expect(ogImage('en')).toBe('og.png');
+    expect(doc('ko/worksheets/index.html').querySelector('meta[property="og:image"]')!.getAttribute('content')).toBe(`${SITE}/og-ko.png`);
   });
 });

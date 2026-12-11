@@ -18,7 +18,7 @@
 import { activate, format, getLang, LANGS, t, type Lang, type MessageKey, type Params } from '../i18n';
 import { PAGE_MESSAGES, type PageKey } from '../i18n/pages';
 import { encodeCode } from '../lib/codes';
-import { GRID_SLUG, worksheetDir } from '../lib/pagePaths';
+import { gameDir, GRID_SLUG, worksheetDir } from '../lib/pagePaths';
 import { makeRng } from '../lib/rng';
 import { levelOf, LEVELS, opSymbol } from '../lib/generator';
 import type { LevelId, Mode, Question } from '../lib/types';
@@ -369,7 +369,7 @@ ${alternates}
 <meta property="og:title" content="${esc(plain(title))}">
 <meta property="og:description" content="${esc(plain(description))}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image" content="${SITE}/${ogImage(lang)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${root}apple-touch-icon.png">
@@ -379,11 +379,11 @@ ${head}${usageScript(lang, dir)}${data.map((d) => `<script type="application/ld+
 </head>
 <body class="page">
 <div class="page-wrap">
-<header class="page-top no-print"><a class="brand" href="${root}">${tx('app.name')} 🐰</a><nav class="langs" aria-label="${px('page.languages')}">${langLinks}</nav></header>
+<header class="page-top no-print"><a class="brand" href="${root}${gameDir(lang)}">${tx('app.name')} 🐰</a><nav class="langs" aria-label="${px('page.languages')}">${langLinks}</nav></header>
 <main>
 ${body}
 </main>
-<footer class="page-foot no-print"><p>${px('page.footer')} <a href="${root}">${px('page.home')}</a></p></footer>
+<footer class="page-foot no-print"><p>${px('page.footer')} <a href="${root}${gameDir(lang)}">${px('page.home')}</a></p></footer>
 </div>
 </body>
 </html>
@@ -766,7 +766,7 @@ function teachersPage(lang: Lang, css: string[]): Page {
   const body = `<nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${px('page.t.h1')}</nav>
 <h1>${px('page.t.h1')}</h1>
 <p class="lead">${px('page.t.lead')}</p>
-<div class="page-actions"><a class="puffy berry" href="${root}">${px('page.home')}</a></div>
+<div class="page-actions"><a class="puffy berry" href="${root}${gameDir(lang)}">${px('page.home')}</a></div>
 ${part('privacy')}
 ${part('code')}
 ${part('print')}
@@ -816,7 +816,7 @@ function guidePage(lang: Lang, css: string[]): Page {
 <p class="lead">${px('page.g.lead')}</p>
 ${parts}
 </article>
-<div class="page-actions"><a class="puffy berry" href="${root}">${px('page.home')}</a></div>
+<div class="page-actions"><a class="puffy berry" href="${root}${gameDir(lang)}">${px('page.home')}</a></div>
 <section>
 ${tableCards(lang, root)}
 <p class="tt-all"><a href="${root}${dirOf(lang, 'grid')}">${px('page.grid')} →</a></p>
@@ -868,6 +868,69 @@ ${teachersLink(lang, root)}`;
   return { path: `${dir}index.html`, html: shell({ lang, title: p('page.index.title'), description: p('page.index.desc'), body, css, data }) };
 }
 
+/** The link-preview picture for a language: og.png in English, og-fr.png and so on in the others. */
+export const ogImage = (lang: Lang) => (lang === 'en' ? 'og.png' : `og-${lang.toLowerCase()}.png`);
+
+/** The game's page in every language, for <link rel="alternate">: English at the site root, the others at /fr/ and so on. */
+const gameAlternates = () =>
+  LANGS.map((l) => `<link rel="alternate" hreflang="${l.id}" href="${SITE}/${gameDir(l.id)}">`).join('\n    ') +
+  `\n    <link rel="alternate" hreflang="x-default" href="${SITE}/">`;
+
+/** Replaces exactly one match, so a change to index.html that breaks a replacement fails the build. */
+function swap(html: string, find: RegExp, to: string): string {
+  const n = html.match(new RegExp(find.source, 'g'))?.length ?? 0;
+  if (n !== 1) throw new Error(`index.html: expected one ${find}, found ${n}`);
+  return html.replace(find, () => to);
+}
+
+/**
+ * The game's own page in every language, made from the built index.html: the site root stays
+ * English and lists its translations; /fr/, /zh-tw/ and so on are the same app with that
+ * language's title, description and link preview, so search engines and shared links show it.
+ * The app reads its language from that address (see langFromPath). `<base href="../">` makes the
+ * page's links (scripts, icons, the worksheet pages) work from the site root, as in index.html.
+ */
+export function homePages(indexHtml: string): Page[] {
+  const before = getLang();
+  try {
+    const alternates = gameAlternates();
+    const canonical = /<link rel="canonical" href="[^"]*" \/>/;
+    const root = swap(indexHtml, canonical, `${indexHtml.match(canonical)?.[0]}\n    ${alternates}`);
+    const pages: Page[] = [{ path: 'index.html', html: root }];
+    for (const { id: lang } of LANGS) {
+      if (lang === 'en') continue;
+      activate(lang);
+      const url = `${SITE}/${gameDir(lang)}`;
+      const name = plain(t('app.name'));
+      const desc = esc(plain(p('home.desc')));
+      let html = root;
+      html = swap(html, /<html lang="en">/, `<html lang="${lang}">`);
+      html = swap(html, /<head>/, '<head>\n    <base href="../" />');
+      html = swap(html, /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${desc}" />`);
+      html = swap(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(name)} 🐰" />`);
+      html = swap(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(plain(p('home.og')))}" />`);
+      html = swap(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`);
+      html = swap(html, /<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${SITE}/${ogImage(lang)}" />`);
+      html = swap(html, /<meta property="og:image:alt" content="[^"]*" \/>/, `<meta property="og:image:alt" content="${esc(plain(p('home.alt')))}" />`);
+      html = swap(html, /<meta name="apple-mobile-web-app-title" content="[^"]*" \/>/, `<meta name="apple-mobile-web-app-title" content="${esc(name)}" />`);
+      html = swap(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`);
+      html = swap(html, /<title>[^<]*<\/title>/, `<title>${esc(plain(t('app.title')))}</title>`);
+      html = swap(html, /"name": "Bunny Math"/, `"name": ${JSON.stringify(name)}`);
+      html = swap(html, /"url": "[^"]*"/, `"url": "${url}"`);
+      html = swap(html, /"description": "[^"]*"/, `"description": ${JSON.stringify(plain(p('home.desc')))}`);
+      html = swap(
+        html,
+        /<noscript>[\s\S]*?<\/noscript>/,
+        `<noscript>\n      <h1>${esc(name)} 🐰</h1>\n      <p>${desc}</p>\n      <p><a href="./${dirOf(lang)}">${px('page.all')}</a></p>\n    </noscript>`,
+      );
+      pages.push({ path: `${gameDir(lang)}index.html`, html });
+    }
+    return pages;
+  } finally {
+    activate(before);
+  }
+}
+
 /**
  * Every worksheet page in every language. `css` is the app's built stylesheet(s), from the
  * site root (e.g. "assets/index-abc123.css"), so the printed sheet looks just like the app's.
@@ -904,12 +967,12 @@ export function sitemap(): string {
       return `  <url>\n    <loc>${SITE}/${dirOf(l.id, level)}</loc>\n${alts}\n  </url>`;
     }),
   );
+  const gameAlts = LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.id}" href="${SITE}/${gameDir(a.id)}"/>`).join('\n');
+  const games = LANGS.map((l) => `  <url>\n    <loc>${SITE}/${gameDir(l.id)}</loc>\n${gameAlts}\n  </url>`);
   for (const lang of WINTER_LANGS) urls.push(`  <url>\n    <loc>${SITE}/${dirOf(lang, 'winter')}</loc>\n  </url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url>
-    <loc>${SITE}/</loc>
-  </url>
+${games.join('\n')}
 ${urls.join('\n')}
 </urlset>
 `;

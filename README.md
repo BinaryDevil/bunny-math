@@ -20,6 +20,7 @@ There are no accounts. Progress is saved on the device. Only two things ever go 
 - [bunnyland.app/worksheets/times-table-fill-in/](https://bunnyland.app/worksheets/times-table-fill-in/): a 1–9 times table chart with about half the boxes empty (九九乘法表填空) and the full chart as its answer key, in every language too.
 - [bunnyland.app/worksheets/7-times-table/](https://bunnyland.app/worksheets/7-times-table/): a page for each times table from 2 to 10, with 20 questions on that table only (multiplying both ways round, a missing number, dividing), the table itself to look up, and a link to practice it in the app, in every language too.
 - [bunnyland.app/worksheets/grade-2/](https://bunnyland.app/worksheets/grade-2/): a page for each school grade from 1 to 3, linking to the sheets that fit it, easiest first. Taiwan, China, Japan, Korea and Germany teach all the times tables in grade 2, the others mostly in grade 3, so the lists follow the page's language (`gradeSheets`).
+- The game itself has a page per language too: English at [bunnyland.app](https://bunnyland.app/), the others at `/zh-tw/`, `/fr/` and so on (`homePages`). Each is the same app, opening in that language, with its own title, description and link preview, so search engines list the game in every language. The worksheet pages' "Bunny Math" links go to the game page in their language.
 - Made by `npm run build`, together with `sitemap.xml`. Page addresses (`SLUGS`, `tableSlug` and `gradeSlug` in `src/pages/worksheets.ts`) must never change, because search results link to them.
 
 **Adventure** (meet Rascal, Bunny's mischievous twin)
@@ -85,15 +86,15 @@ The build uses relative paths, so it also works under a sub-path like `bunnyland
 - `src/lib/names.ts`: the word lists for leaderboard names, shared with the server. Only add words to the end.
 - `src/lib/storage.ts`: everything saved on the device
 - `src/lib/worksheet.ts`: the questions on a printed sheet, shared by the app and the worksheet pages
-- `src/pages/worksheets.ts`: the static worksheet pages and the sitemap, written into `dist/` by a small plugin in `vite.config.ts`
+- `src/pages/worksheets.ts`: the static worksheet pages, the game's page in each language and the sitemap, written into `dist/` by a small plugin in `vite.config.ts`
 - `src/components/`: the screens (home, quiz, results, adventure, leaderboard, sticker book, worksheet) and the two bunnies (`Bunny.tsx`, `Rascal.tsx`)
 - `src/i18n/`: translations, one file per language, plus `pages.ts` for the worksheet pages (see below)
-- `public/`: copied into the site as is: icons, `og.png`, `robots.txt`, `manifest.webmanifest` (for adding the app to a home screen)
+- `public/`: copied into the site as is: icons, `og.png` and one `og-<language>.png` per language, `robots.txt`, `manifest.webmanifest` (for adding the app to a home screen)
 - `src/styles.css`: colors, fonts, and layouts for tablets and phones
 - `worker/`: the leaderboard server (Cloudflare Worker + D1 database)
 - `e2e/`: browser tests that screenshot every screen
 - `redirect/`: the page GitHub Pages serves to forward old links
-- `design/`: the original clickable mockup, a gallery of screens, and `og-card.html`, the picture shown when the link is shared (`public/og.png`, 1200×630). After editing it, take a 1200×630 screenshot of it and save over `public/og.png`.
+- `design/`: the original clickable mockup, a gallery of screens, and `og-card.html`, the picture shown when the link is shared (`public/og.png`, 1200×630). After editing it, take a 1200×630 screenshot of it and save over `public/og.png`, then run `design/og-cards.py` (how is at its top) to redraw the other languages' pictures from it.
 
 ## Languages
 
