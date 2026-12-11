@@ -299,6 +299,7 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 .ws-chart th.corner { background: #D9668A; color: #fff; }
 .ws-answers .ws-chart td { color: #B0456A; }
 .tt-tip { font-size: 17px; margin: 0 0 10px; }
+.lv-list + .lead { margin-top: 18px; }
 .tt-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 16px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ws-how { text-align: center; font-size: 16px; color: #555; margin-top: 14px; }
 @media (max-width: 520px) { .ws-chart { font-size: 16px; } .ws-chart :is(th, td) { width: 2em; height: 2em; } }
