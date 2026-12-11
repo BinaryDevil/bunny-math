@@ -4,7 +4,7 @@ import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, WINTER_DAYS, WINTER_LANGS, WINTER_PLAN, WINTER_SLUG, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, WINTER_DAYS, WINTER_LANGS, WINTER_PLAN, WINTER_SLUG, TEACHERS_SLUG, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
@@ -34,7 +34,7 @@ describe('page translations', () => {
 
 describe('worksheet pages', () => {
   it('makes an index, one page per level, the times table chart and one page per times table, in every language', () => {
-    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2 + TABLES.length + GRADES.length) + WINTER_LANGS.length);
+    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 3 + TABLES.length + GRADES.length) + WINTER_LANGS.length);
     for (const n of TABLES) expect(byPath.has(`ja/worksheets/${tableSlug(n)}/index.html`), `${n}`).toBe(true);
     for (const n of TABLES) expect([...Object.values(SLUGS), GRID_SLUG]).not.toContain(tableSlug(n));
     expect(byPath.has(`zh-tw/worksheets/${GRID_SLUG}/index.html`)).toBe(true);
@@ -50,12 +50,25 @@ describe('worksheet pages', () => {
     for (const l of LEVELS) expect(l.topics === undefined).toBe(PAGE_LEVELS.includes(l));
   });
 
+  it('has a page for teachers in every language, linked from the worksheet index', () => {
+    for (const { id } of LANGS) {
+      const dir = `${id === 'en' ? '' : `${id.toLowerCase()}/`}worksheets/`;
+      const index = doc(`${dir}index.html`);
+      expect(index.querySelector('.t-link a')!.getAttribute('href'), id).toBe(`${'../'.repeat(dir.split('/').length - 1)}${dir}${TEACHERS_SLUG}/`);
+      const d = doc(`${dir}${TEACHERS_SLUG}/index.html`);
+      expect(d.querySelectorAll('h2').length, id).toBeGreaterThanOrEqual(5);
+      expect(d.body.textContent, id).not.toMatch(/\{|\}/);
+      expect(d.querySelector('.lv-list a')).not.toBeNull();
+    }
+    expect(doc(`worksheets/${TEACHERS_SLUG}/index.html`).body.textContent).toContain('“💡 Show me how”');
+  });
+
   it('leaves the app language as it was', () => {
     expect(getLang()).toBe('en');
   });
 
   it('prints 20 questions and 20 answers', () => {
-    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html') && !p.path.includes(GRID_SLUG) && !/grade-\d/.test(p.path) && !p.path.includes(WINTER_SLUG))) {
+    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html') && !p.path.includes(GRID_SLUG) && !/grade-\d/.test(p.path) && !p.path.includes(WINTER_SLUG) && !p.path.includes(TEACHERS_SLUG))) {
       const d = doc(path);
       expect(d.querySelectorAll('.ws-q'), path).toHaveLength(QUESTIONS);
       expect(d.querySelectorAll('.ws-key li'), path).toHaveLength(QUESTIONS);

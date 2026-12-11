@@ -67,6 +67,19 @@ const en = {
   'page.footer': 'Bunny Math is free, with no ads and no sign-up.',
   'page.home': 'Play Bunny Math',
   'page.languages': 'Languages',
+  'page.t.link': 'Teaching a class? How to use Bunny Math at school',
+  'page.t.title': 'Bunny Math for teachers: free math practice for your class',
+  'page.t.desc': 'How to use Bunny Math with a class of 6 to 9 year olds: no accounts, no personal data, the same questions for everyone with a 5-picture code, and printable worksheets with answers.',
+  'page.t.h1': 'Bunny Math for teachers',
+  'page.t.lead': 'Bunny Math is a free math game for ages 6 to 9, in the browser on any tablet, phone or computer. Nothing to install and no ads.',
+  'page.t.privacy.h': 'No accounts, no personal data',
+  'page.t.privacy': 'Students don’t sign up or log in, and Bunny Math never asks for a name or an email. Progress stays on the device. A student who finishes an adventure can show up on the carrot leaderboard, but only under a made-up name picked from a word list, like “Bouncy Otter”, with a carrot count.',
+  'page.t.code.h': 'The same questions for the whole class',
+  'page.t.code': 'Play a quiz yourself first. When it ends, Bunny Math shows a code of 5 pictures. Put the pictures on the board, and students tap 🔑 on the start screen, then tap the same 5 pictures to get exactly your questions.',
+  'page.t.print.h': 'A printed set for the class',
+  'page.t.print': 'Every worksheet page has 20 questions and an answer key, ready to print. For a fresh set, tap 🖨️ in the game: it makes new questions every time, up to 5 pages.',
+  'page.t.help.h': 'When a student gets one wrong',
+  'page.t.help': 'After a wrong answer, students can tap “{showMe}”. Bunny Math explains that sum step by step, with pictures or with the written column method.',
 };
 
 export type PageMessages = Record<keyof typeof en, string>;
@@ -134,6 +147,19 @@ const zhCN: PageMessages = {
   'page.footer': '小兔数学完全免费，没有广告，无需注册。',
   'page.home': '玩小兔数学',
   'page.languages': '语言',
+  'page.t.link': '给老师：在课堂上使用小兔数学',
+  'page.t.title': '小兔数学教师指南：免费的课堂数学练习',
+  'page.t.desc': '在课堂上给6到9岁的孩子使用小兔数学：无需账号，不收集个人信息，用5个图案的挑战码让全班做同一套题，还有带答案的练习纸可以打印。',
+  'page.t.h1': '给老师的小兔数学使用说明',
+  'page.t.lead': '小兔数学是一款给6到9岁孩子的免费数学游戏，在平板、手机或电脑的浏览器里就能玩，不用安装，没有广告。',
+  'page.t.privacy.h': '无需账号，不收集个人信息',
+  'page.t.privacy': '学生不用注册或登录，小兔数学也从不询问姓名或邮箱，进度只保存在设备上。完成一次冒险的学生可以登上胡萝卜排行榜，但只会显示从词表里选出的昵称和胡萝卜数。',
+  'page.t.code.h': '全班做同一套题',
+  'page.t.code': '先自己玩一轮测验。结束时小兔数学会显示一个由5个图案组成的挑战码。把这些图案写在或投在黑板上，学生在开始页点 🔑，再依次点同样的5个图案，就会得到和你完全一样的题目。',
+  'page.t.print.h': '给全班打印一套',
+  'page.t.print': '每个练习纸页面都有20道题和答案，可以直接打印。想要新题，就在游戏里点 🖨️，每次都会生成新的题目，最多5页。',
+  'page.t.help.h': '学生做错时',
+  'page.t.help': '答错后，学生可以点“{showMe}”。小兔数学会一步一步讲解这道题，用图画或者竖式来演示。',
 };
 
 const zhTW: PageMessages = {
@@ -198,6 +224,19 @@ const zhTW: PageMessages = {
   'page.footer': '小兔數學完全免費，沒有廣告，不用註冊。',
   'page.home': '玩小兔數學',
   'page.languages': '語言',
+  'page.t.link': '給老師：在課堂上使用小兔數學',
+  'page.t.title': '小兔數學教師指南：免費的課堂數學練習',
+  'page.t.desc': '在課堂上給6到9歲的孩子使用小兔數學：不用帳號，不蒐集個人資料，用5個圖案的挑戰碼讓全班做同一份題目，還有附解答的練習單可以列印。',
+  'page.t.h1': '給老師的小兔數學使用說明',
+  'page.t.lead': '小兔數學是給6到9歲孩子的免費數學遊戲，在平板、手機或電腦的瀏覽器就能玩，不用安裝，沒有廣告。',
+  'page.t.privacy.h': '不用帳號，不蒐集個人資料',
+  'page.t.privacy': '學生不用註冊或登入，小兔數學也從不詢問姓名或電子郵件，進度只存在裝置上。完成一次冒險的學生可以登上胡蘿蔔排行榜，但只會顯示從詞庫選出的暱稱和胡蘿蔔數。',
+  'page.t.code.h': '全班做同一份題目',
+  'page.t.code': '先自己玩一輪測驗。結束時小兔數學會顯示由5個圖案組成的挑戰碼。把這些圖案寫在或投影在黑板上，學生在開始畫面點 🔑，再依序點同樣的5個圖案，就會拿到和你一模一樣的題目。',
+  'page.t.print.h': '幫全班印一份',
+  'page.t.print': '每個練習單頁面都有20題和解答，可以直接列印。想要新題目，就在遊戲裡點 🖨️，每次都會產生新的題目，最多5頁。',
+  'page.t.help.h': '學生答錯時',
+  'page.t.help': '答錯後，學生可以點「{showMe}」。小兔數學會一步一步講解這一題，用圖畫或直式來示範。',
 };
 
 const fr: PageMessages = {
@@ -262,6 +301,19 @@ const fr: PageMessages = {
   'page.footer': 'Bunny Math est gratuit, sans publicité et sans inscription.',
   'page.home': 'Jouer à Bunny Math',
   'page.languages': 'Langues',
+  'page.t.link': 'Vous êtes enseignant ? Bunny Math en classe',
+  'page.t.title': 'Bunny Math pour les enseignants : du calcul gratuit en classe',
+  'page.t.desc': 'Utiliser Bunny Math avec une classe de 6 à 9 ans : sans compte, sans données personnelles, les mêmes questions pour tous grâce à un code de 5 images, et des fiches à imprimer avec corrigé.',
+  'page.t.h1': 'Bunny Math pour les enseignants',
+  'page.t.lead': 'Bunny Math est un jeu de calcul gratuit pour les 6 à 9 ans, dans le navigateur d’une tablette, d’un téléphone ou d’un ordinateur. Rien à installer et pas de publicité.',
+  'page.t.privacy.h': 'Sans compte, sans données personnelles',
+  'page.t.privacy': 'Les élèves ne s’inscrivent pas et ne se connectent pas, et Bunny Math ne demande jamais de nom ni d’e-mail. La progression reste sur l’appareil. Un élève qui termine une aventure peut apparaître au classement des carottes, mais seulement sous un pseudo tiré d’une liste de mots, avec son nombre de carottes.',
+  'page.t.code.h': 'Les mêmes questions pour toute la classe',
+  'page.t.code': 'Jouez d’abord un quiz vous-même. À la fin, Bunny Math affiche un code de 5 images. Reproduisez les images au tableau : les élèves touchent 🔑 sur l’écran d’accueil, puis les mêmes 5 images, et obtiennent exactement vos questions.',
+  'page.t.print.h': 'Une série imprimée pour la classe',
+  'page.t.print': 'Chaque page de fiche a 20 questions et un corrigé, prêts à imprimer. Pour une nouvelle série, touchez 🖨️ dans le jeu : il crée de nouvelles questions à chaque fois, jusqu’à 5 pages.',
+  'page.t.help.h': 'Quand un élève se trompe',
+  'page.t.help': 'Après une erreur, l’élève peut toucher « {showMe} ». Bunny Math explique le calcul étape par étape, en images ou avec la méthode posée en colonnes.',
 };
 
 const es: PageMessages = {
@@ -326,6 +378,19 @@ const es: PageMessages = {
   'page.footer': 'Bunny Math es gratis, sin anuncios y sin registro.',
   'page.home': 'Jugar a Bunny Math',
   'page.languages': 'Idiomas',
+  'page.t.link': '¿Eres docente? Bunny Math en clase',
+  'page.t.title': 'Bunny Math para docentes: práctica de matemáticas gratis en clase',
+  'page.t.desc': 'Cómo usar Bunny Math con una clase de 6 a 9 años: sin cuentas ni datos personales, las mismas preguntas para todos con un código de 5 dibujos y fichas imprimibles con respuestas.',
+  'page.t.h1': 'Bunny Math para docentes',
+  'page.t.lead': 'Bunny Math es un juego de matemáticas gratis para niños de 6 a 9 años, en el navegador de cualquier tableta, móvil u ordenador. Sin instalar nada y sin anuncios.',
+  'page.t.privacy.h': 'Sin cuentas ni datos personales',
+  'page.t.privacy': 'Los alumnos no se registran ni inician sesión, y Bunny Math nunca pide un nombre ni un correo. El progreso se queda en el dispositivo. Quien termina una aventura puede salir en la clasificación de zanahorias, pero solo con un apodo sacado de una lista de palabras y su número de zanahorias.',
+  'page.t.code.h': 'Las mismas preguntas para toda la clase',
+  'page.t.code': 'Primero juega tú una ronda. Al terminar, Bunny Math muestra un código de 5 dibujos. Pon los dibujos en la pizarra: los alumnos tocan 🔑 en la pantalla de inicio y luego los mismos 5 dibujos, y les salen exactamente tus preguntas.',
+  'page.t.print.h': 'Una serie impresa para la clase',
+  'page.t.print': 'Cada página de fichas tiene 20 preguntas y las respuestas, lista para imprimir. Para una serie nueva, toca 🖨️ en el juego: crea preguntas nuevas cada vez, de hasta 5 páginas.',
+  'page.t.help.h': 'Cuando un alumno se equivoca',
+  'page.t.help': 'Después de un error, el alumno puede tocar «{showMe}». Bunny Math explica la cuenta paso a paso, con dibujos o con el método escrito en columnas.',
 };
 
 const de: PageMessages = {
@@ -390,6 +455,19 @@ const de: PageMessages = {
   'page.footer': 'Bunny Math ist kostenlos, ohne Werbung und ohne Anmeldung.',
   'page.home': 'Bunny Math spielen',
   'page.languages': 'Sprachen',
+  'page.t.link': 'Für Lehrkräfte: Bunny Math im Unterricht',
+  'page.t.title': 'Bunny Math für Lehrkräfte: kostenlose Rechenübungen für die Klasse',
+  'page.t.desc': 'So nutzen Sie Bunny Math mit einer Klasse von 6- bis 9-Jährigen: ohne Konten und ohne persönliche Daten, dieselben Aufgaben für alle per 5-Bilder-Code und druckbare Arbeitsblätter mit Lösungen.',
+  'page.t.h1': 'Bunny Math für Lehrkräfte',
+  'page.t.lead': 'Bunny Math ist ein kostenloses Rechenspiel für Kinder von 6 bis 9 Jahren, im Browser auf jedem Tablet, Handy oder Computer. Nichts zu installieren und keine Werbung.',
+  'page.t.privacy.h': 'Keine Konten, keine persönlichen Daten',
+  'page.t.privacy': 'Die Kinder melden sich nicht an, und Bunny Math fragt nie nach einem Namen oder einer E-Mail-Adresse. Der Fortschritt bleibt auf dem Gerät. Wer ein Abenteuer schafft, kann in der Karotten-Bestenliste stehen, aber nur mit einem Fantasienamen aus einer Wortliste und der Zahl der Karotten.',
+  'page.t.code.h': 'Dieselben Aufgaben für die ganze Klasse',
+  'page.t.code': 'Spielen Sie zuerst selbst ein Quiz. Am Ende zeigt Bunny Math einen Code aus 5 Bildern. Zeichnen Sie die Bilder an die Tafel: Die Kinder tippen auf dem Startbildschirm auf 🔑 und dann auf dieselben 5 Bilder und bekommen genau Ihre Aufgaben.',
+  'page.t.print.h': 'Ein gedruckter Satz für die Klasse',
+  'page.t.print': 'Jede Arbeitsblatt-Seite hat 20 Aufgaben und ein Lösungsblatt, fertig zum Drucken. Für einen neuen Satz tippen Sie im Spiel auf 🖨️: Es macht jedes Mal neue Aufgaben, bis zu 5 Seiten.',
+  'page.t.help.h': 'Wenn ein Kind sich verrechnet',
+  'page.t.help': 'Nach einer falschen Antwort kann das Kind auf „{showMe}“ tippen. Bunny Math erklärt die Aufgabe Schritt für Schritt, mit Bildern oder schriftlich in Spalten.',
 };
 
 const ja: PageMessages = {
@@ -454,6 +532,19 @@ const ja: PageMessages = {
   'page.footer': 'うさぎさんすうは無料で、広告も登録もありません。',
   'page.home': 'うさぎさんすうで遊ぶ',
   'page.languages': '言語',
+  'page.t.link': '先生方へ：授業でのうさぎさんすうの使い方',
+  'page.t.title': '先生のためのうさぎさんすう：教室で使える無料の算数練習',
+  'page.t.desc': '6〜9歳のクラスでうさぎさんすうを使う方法：アカウント不要、個人情報なし、5つの絵のあいことばで全員が同じ問題に取り組め、答えつきのプリントも印刷できます。',
+  'page.t.h1': '先生のためのうさぎさんすう',
+  'page.t.lead': 'うさぎさんすうは6〜9歳向けの無料の算数ゲームです。タブレット、スマホ、パソコンのブラウザで遊べて、インストール不要、広告もありません。',
+  'page.t.privacy.h': 'アカウント不要、個人情報なし',
+  'page.t.privacy': '子どもたちは登録もログインもしません。うさぎさんすうが名前やメールアドレスをたずねることもありません。進み具合は端末の中だけに保存されます。冒険をクリアした子はにんじんランキングにのれますが、表示されるのはことばのリストから選んだニックネームとにんじんの数だけです。',
+  'page.t.code.h': 'クラス全員で同じ問題を',
+  'page.t.code': 'まず先生がクイズを1回遊んでください。終わると5つの絵でできたあいことばが出ます。その絵を黒板にかくと、子どもたちはスタート画面で 🔑 をタップし、同じ5つの絵をタップするだけで、先生とまったく同じ問題に取り組めます。',
+  'page.t.print.h': 'クラス分を印刷する',
+  'page.t.print': 'プリントのページには、どれも20問と答えがあり、そのまま印刷できます。新しい問題がほしいときは、ゲームの 🖨️ をタップすると、毎回新しい問題が最大5ページ作れます。',
+  'page.t.help.h': '子どもがまちがえたとき',
+  'page.t.help': 'まちがえたあと、子どもは「{showMe}」をタップできます。うさぎさんすうがその問題を、絵や筆算で一歩ずつ説明します。',
 };
 
 const ko: PageMessages = {
@@ -518,6 +609,19 @@ const ko: PageMessages = {
   'page.footer': '토끼 수학은 무료이고 광고도 가입도 없어요.',
   'page.home': '토끼 수학 하기',
   'page.languages': '언어',
+  'page.t.link': '선생님께: 수업에서 토끼 수학 쓰는 법',
+  'page.t.title': '선생님을 위한 토끼 수학: 교실에서 쓰는 무료 수학 연습',
+  'page.t.desc': '6~9세 반에서 토끼 수학을 쓰는 방법: 계정도 개인 정보도 필요 없고, 그림 5개 암호로 모두가 같은 문제를 풀며, 정답이 있는 학습지도 인쇄할 수 있어요.',
+  'page.t.h1': '선생님을 위한 토끼 수학',
+  'page.t.lead': '토끼 수학은 6~9세 어린이를 위한 무료 수학 게임이에요. 태블릿, 휴대폰, 컴퓨터의 브라우저에서 바로 할 수 있고, 설치할 것도 광고도 없어요.',
+  'page.t.privacy.h': '계정도 개인 정보도 없어요',
+  'page.t.privacy': '학생들은 가입하거나 로그인하지 않고, 토끼 수학은 이름이나 이메일을 묻지 않아요. 진행 상황은 기기에만 저장돼요. 모험을 끝낸 학생은 당근 순위표에 오를 수 있지만, 단어 목록에서 고른 별명과 당근 수만 보여요.',
+  'page.t.code.h': '반 전체가 같은 문제를',
+  'page.t.code': '먼저 선생님이 퀴즈를 한 번 해 보세요. 끝나면 그림 5개로 된 암호가 나와요. 그 그림을 칠판에 보여 주면, 학생들은 시작 화면에서 🔑 를 누르고 같은 그림 5개를 눌러 선생님과 똑같은 문제를 풀 수 있어요.',
+  'page.t.print.h': '반 전체용으로 인쇄하기',
+  'page.t.print': '학습지 페이지마다 문제 20개와 정답이 있어서 바로 인쇄할 수 있어요. 새 문제가 필요하면 게임에서 🖨️ 를 누르세요. 매번 새 문제를 최대 5쪽까지 만들어요.',
+  'page.t.help.h': '학생이 틀렸을 때',
+  'page.t.help': '틀린 뒤에 학생은 ‘{showMe}’를 누를 수 있어요. 토끼 수학이 그 문제를 그림이나 세로셈으로 한 단계씩 설명해 줘요.',
 };
 
 const pt: PageMessages = {
@@ -582,6 +686,19 @@ const pt: PageMessages = {
   'page.footer': 'O Bunny Math é grátis, sem anúncios e sem cadastro.',
   'page.home': 'Jogar Bunny Math',
   'page.languages': 'Idiomas',
+  'page.t.link': 'É professor? Bunny Math na sala de aula',
+  'page.t.title': 'Bunny Math para professores: prática de matemática grátis na sala de aula',
+  'page.t.desc': 'Como usar o Bunny Math com uma turma de 6 a 9 anos: sem contas nem dados pessoais, as mesmas questões para todos com um código de 5 figuras e folhas para imprimir com respostas.',
+  'page.t.h1': 'Bunny Math para professores',
+  'page.t.lead': 'O Bunny Math é um jogo de matemática grátis para crianças de 6 a 9 anos, no navegador de qualquer tablet, celular ou computador. Nada para instalar e sem anúncios.',
+  'page.t.privacy.h': 'Sem contas, sem dados pessoais',
+  'page.t.privacy': 'Os alunos não se cadastram nem fazem login, e o Bunny Math nunca pede nome nem e-mail. O progresso fica no aparelho. Quem termina uma aventura pode aparecer no ranking de cenouras, mas só com um apelido tirado de uma lista de palavras e o número de cenouras.',
+  'page.t.code.h': 'As mesmas questões para a turma toda',
+  'page.t.code': 'Jogue primeiro um quiz você mesmo. No fim, o Bunny Math mostra um código de 5 figuras. Coloque as figuras no quadro: os alunos tocam em 🔑 na tela inicial e depois nas mesmas 5 figuras, e recebem exatamente as suas questões.',
+  'page.t.print.h': 'Uma série impressa para a turma',
+  'page.t.print': 'Cada página de folhas tem 20 questões e as respostas, pronta para imprimir. Para uma série nova, toque em 🖨️ no jogo: ele cria questões novas a cada vez, com até 5 páginas.',
+  'page.t.help.h': 'Quando um aluno erra',
+  'page.t.help': 'Depois de um erro, o aluno pode tocar em “{showMe}”. O Bunny Math explica a conta passo a passo, com figuras ou com o método escrito em colunas.',
 };
 
 export const PAGE_MESSAGES: Record<Lang, PageMessages> = { en, 'zh-CN': zhCN, 'zh-TW': zhTW, fr, es, de, ja, ko, pt };

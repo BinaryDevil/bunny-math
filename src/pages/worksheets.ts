@@ -92,12 +92,12 @@ export const gradeSheets = (lang: Lang, n: Grade): PageId[] => GRADE_SHEETS[EARL
 const GRADE_EXAMPLE: Record<Grade, string> = { 1: '8 + 5', 2: '46 + 37 · 5 × 3', 3: '325 + 148 · 23 × 4' };
 
 /** A level's page, the times table chart's, a single table's, a grade's, or Taiwan's winter break pack. */
-type PageId = LevelId | 'grid' | TableId | GradeId | 'winter';
+type PageId = LevelId | 'grid' | TableId | GradeId | 'winter' | 'teachers';
 
 export type Page = { path: string; html: string };
 
 const slugOf = (id: PageId) =>
-  id === 'grid' ? GRID_SLUG : id === 'winter' ? WINTER_SLUG : isTable(id) ? tableSlug(tableOf(id)) : isGrade(id) ? gradeSlug(gradeOf(id)) : SLUGS[id]!;
+  id === 'grid' ? GRID_SLUG : id === 'winter' ? WINTER_SLUG : id === 'teachers' ? TEACHERS_SLUG : isTable(id) ? tableSlug(tableOf(id)) : isGrade(id) ? gradeSlug(gradeOf(id)) : SLUGS[id]!;
 
 /** The levels with a page, in the app's order. */
 export const PAGE_LEVELS = LEVELS.filter((l) => SLUGS[l.id] !== undefined);
@@ -232,7 +232,7 @@ function sheetCard(lang: Lang, root: string, id: PageId): string {
     const n = tableOf(id);
     return `<li><a href="${href}"><b>${px('page.tt', { n })}</b><span>${n} × 1 … ${n} × 10</span></a></li>`;
   }
-  if (isGrade(id) || id === 'winter') throw new Error('not a single sheet');
+  if (isGrade(id) || id === 'winter' || id === 'teachers') throw new Error('not a single sheet');
   const l = LEVELS.find((x) => x.id === id)!;
   return `<li><a href="${href}"><b>${esc(topic(id))}</b><span>${tx(`level.${id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>`;
 }
@@ -315,6 +315,7 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 .tt-tip { font-size: 17px; margin: 0 0 10px; }
 .lv-list + .lead { margin-top: 18px; }
 .tt-all { font-size: 18px; font-weight: 700; margin-top: 16px; }
+.t-link { font-size: 17px; margin-top: 12px; }
 .tt-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 16px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ws-how { text-align: center; font-size: 16px; color: #555; margin-top: 14px; }
 @media (max-width: 520px) { .ws-chart { font-size: 16px; } .ws-chart :is(th, td) { width: 2em; height: 2em; } }
@@ -732,6 +733,52 @@ ${allLink(lang, root)}
   };
 }
 
+export const TEACHERS_SLUG = 'for-teachers';
+
+/** The one-line link to the teachers' page, at the foot of the worksheet index. */
+const teachersLink = (lang: Lang, root: string) => `<p class="t-link"><a href="${root}${dirOf(lang, 'teachers')}">${px('page.t.link')} →</a></p>`;
+
+/** How a class can use the game: no accounts, one share code for everyone, printed sets, and "Show me how". */
+function teachersPage(lang: Lang, css: string[]): Page {
+  const dir = dirOf(lang, 'teachers');
+  const root = '../'.repeat(dir.split('/').length - 1);
+  const indexUrl = `${SITE}/${dirOf(lang)}`;
+  const part = (k: 'privacy' | 'code' | 'print' | 'help', params?: Params) =>
+    `<h2>${px(`page.t.${k}.h` as PageKey)}</h2>\n<p class="lead">${px(`page.t.${k}` as PageKey, params)}</p>`;
+  const body = `<nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${px('page.t.h1')}</nav>
+<h1>${px('page.t.h1')}</h1>
+<p class="lead">${px('page.t.lead')}</p>
+<div class="page-actions"><a class="puffy berry" href="${root}">${px('page.home')}</a></div>
+${part('privacy')}
+${part('code')}
+${part('print')}
+${part('help', { showMe: t('quiz.showMe') })}
+<section>
+${gradeCards(lang, root)}
+${allLink(lang, root)}
+</section>`;
+  const data = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: plain(p('page.t.h1')),
+      description: plain(p('page.t.desc')),
+      audience: { '@type': 'EducationalAudience', educationalRole: 'teacher' },
+      inLanguage: lang,
+      url: `${SITE}/${dir}`,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: plain(p('page.all')), item: indexUrl },
+        { '@type': 'ListItem', position: 2, name: plain(p('page.t.h1')), item: `${SITE}/${dir}` },
+      ],
+    },
+  ];
+  return { path: `${dir}index.html`, html: shell({ lang, level: 'teachers', title: p('page.t.title'), description: p('page.t.desc'), body, css, data }) };
+}
+
 function indexPage(lang: Lang, css: string[]): Page {
   const dir = dirOf(lang);
   const root = '../'.repeat(dir.split('/').length - 1);
@@ -739,7 +786,8 @@ function indexPage(lang: Lang, css: string[]): Page {
 <p class="lead">${px('page.index.desc')}</p>
 ${winterLink(lang, root)}
 ${levelCards(lang, root)}
-<p class="fresh">${px('page.fresh')}</p>`;
+<p class="fresh">${px('page.fresh')}</p>
+${teachersLink(lang, root)}`;
   const data = [
     {
       '@context': 'https://schema.org',
@@ -769,6 +817,7 @@ export function worksheetPages(css: string[]): Page[] {
         ...TABLES.map((n) => tablePage(id, n, css)),
         ...GRADES.map((n) => gradePage(id, n, css)),
         ...(WINTER_LANGS.includes(id) ? [winterPage(id, css)] : []),
+        teachersPage(id, css),
       ];
     });
   } finally {
@@ -778,7 +827,7 @@ export function worksheetPages(css: string[]): Page[] {
 
 /** sitemap.xml: the app's home page and every worksheet page, each with its translations. */
 export function sitemap(): string {
-  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid', ...TABLES.map(tableId), ...GRADES.map(gradeId)];
+  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid', ...TABLES.map(tableId), ...GRADES.map(gradeId), 'teachers'];
   const urls = levels.flatMap((level) =>
     LANGS.map((l) => {
       const alts = LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.id}" href="${SITE}/${dirOf(a.id, level)}"/>`).join('\n');
