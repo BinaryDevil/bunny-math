@@ -22,7 +22,7 @@ describe('share codes', () => {
   });
 
   it('round-trips every level and quiz length', () => {
-    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 21, 22] as const) {
+    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 21, 22, 31, 32, 33] as const) {
       for (const length of LENGTHS) {
         const c: ShareCode = { adventure: false, level, length, seed: 777 };
         expect(decodeCode(encodeCode(c))).toEqual(c);
@@ -35,6 +35,13 @@ describe('share codes', () => {
     expect(encodeCode(cases[0])).toBe('🐸🍓🍓🍓🍓');
     expect(encodeCode(cases[1])).toBe('🐝🍒🍦🍦🍦');
     expect(encodeCode(cases[2])).toBe('🦁🍋🍇🐢🍓');
+  });
+
+  it('has Adventure codes for the "+ −" levels 31–33', () => {
+    for (const level of [31, 32, 33] as const) {
+      const c: ShareCode = { adventure: true, level, depth: 2, seed: 9 };
+      expect(decodeCode(encodeCode(c))).toEqual(c);
+    }
   });
 
   it('has no Adventure codes for levels 21–22, which have no Adventure', () => {

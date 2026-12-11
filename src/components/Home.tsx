@@ -88,7 +88,7 @@ function fitLevelNames(grid: HTMLElement, lang: Lang) {
 export function Home({ saved, mode, level, lang, onLang, onLevel, onMode, onChange, onStart, onStickers, onPrint, onBoard, onCode, pendingCode, onCodeClosed }: Props) {
   const t = useT();
   const adv = saved.adventure;
-  // Levels 21–22 (the youngest's) have no Adventure, so it doesn't list them.
+  // Level 21 (the youngest's) has no Adventure, so it doesn't list it.
   const levels = levelsFor(mode).filter((l) => !adv || hasAdventure(l.id));
   const [morph, setMorph] = useState(false);
   const grid = useRef<HTMLDivElement>(null);

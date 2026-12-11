@@ -3,10 +3,13 @@ export type Op = '+' | '-' | '×' | '÷';
 /** Which operations the child practices: adding and taking away, or all four. */
 export type Mode = 'plus' | 'all';
 
-/** The levels Adventure (and so the leaderboard) knows: 1–6 in the "plus" mode, 11–14 in "all four". */
-export type AdventureLevelId = 1 | 2 | 3 | 4 | 5 | 6 | 11 | 12 | 13 | 14;
+/**
+ * The levels Adventure (and so the leaderboard) knows. "Plus" shows 31–33 (up to 20, 100 and 1000);
+ * 1–6 are its older, narrower levels, kept for share codes and worksheet pages. "All four" is 11–14.
+ */
+export type AdventureLevelId = 1 | 2 | 3 | 4 | 5 | 6 | 11 | 12 | 13 | 14 | 31 | 32 | 33;
 
-/** 21–22 are the youngest's levels, first in the "plus" mode (before 1). They have no Adventure. */
+/** 21 is the youngest's level ("up to 10"), first in the "plus" mode, and 22 an older one after it. They have no Adventure. */
 export type LevelId = AdventureLevelId | 21 | 22;
 
 /** What a question practices. Used for the "how you did" summary. */

@@ -192,6 +192,20 @@ describe('where the challenge comes from', () => {
     expect(meadowSpec(1, 2, 'tricky')).toEqual({ level: 2, hard: true });
     expect(showdownSpec(1, 0, 'sunny')).toEqual({ level: 2, hard: false });
   });
+  it('a "+ −" level that mixes older ones steps up to its own hardest part, never past its number range', () => {
+    expect(meadowSpec(32, 0, 'sunny')).toEqual({ level: 32, hard: false });
+    expect(meadowSpec(32, 1, 'tricky')).toEqual({ level: 4, hard: false });
+    expect(meadowSpec(32, 2, 'sunny')).toEqual({ level: 4, hard: false });
+    expect(meadowSpec(32, 2, 'tricky')).toEqual({ level: 4, hard: true });
+    expect(showdownSpec(32, 0, 'sunny')).toEqual({ level: 4, hard: false });
+    expect(showdownSpec(32, 2, 'sunny')).toEqual({ level: 4, hard: true });
+    expect(showdownSpec(31, 2, 'tricky')).toEqual({ level: 1, hard: true });
+    expect(showdownSpec(33, 1, 'sunny')).toEqual({ level: 6, hard: false });
+    for (const path of ['sunny', 'tricky'] as const) {
+      const run = perfectRun(32, 3, path);
+      expect(run.stage.kind).toBe('won');
+    }
+  });
   it('at the top level, hard picks stand in for the next level', () => {
     expect(meadowSpec(6, 1, 'tricky')).toEqual({ level: 6, hard: true });
     expect(meadowSpec(6, 2, 'sunny')).toEqual({ level: 6, hard: true });
@@ -203,9 +217,11 @@ describe('carrots', () => {
   it('harder levels pay more for the same play', () => {
     expect(perfectRun(6, 0).carrots).toBeGreaterThan(perfectRun(1, 0).carrots * 2);
     expect(perfectRun(14, 0).carrots).toBeGreaterThan(perfectRun(11, 0).carrots);
+    expect(perfectRun(33, 0).carrots).toBeGreaterThan(perfectRun(32, 0).carrots);
+    expect(perfectRun(32, 0).carrots).toBeGreaterThan(perfectRun(31, 0).carrots);
   });
   it('a perfect run never goes over the server limit', () => {
-    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14] as const) {
+    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 31, 32, 33] as const) {
       for (const depth of [0, 3]) {
         for (const path of ['sunny', 'tricky'] as const) {
           const run = perfectRun(level, depth, path);

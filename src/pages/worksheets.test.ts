@@ -4,7 +4,7 @@ import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { GRID_SIZE, GRID_SLUG, gridBlanks, QUESTIONS, SITE, sitemap, SLUGS, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
@@ -22,7 +22,7 @@ describe('page translations', () => {
   });
 
   it.each(LANGS)('$id has a title for every level and writes numbers with 0–9', ({ id }) => {
-    for (const l of LEVELS) expect(PAGE_MESSAGES[id][`page.lv.${l.id}` as keyof typeof en].trim()).not.toBe('');
+    for (const l of PAGE_LEVELS) expect(PAGE_MESSAGES[id][`page.lv.${l.id}` as keyof typeof en].trim()).not.toBe('');
     for (const [key, msg] of Object.entries(PAGE_MESSAGES[id])) {
       expect(msg.trim(), `${id} ${key}`).not.toBe('');
       expect(msg, `${id} ${key}`).not.toMatch(/[\uFF10-\uFF19\uFF0B\uFF0D\uFF1D\uFF1C\uFF1E]/);
@@ -32,13 +32,18 @@ describe('page translations', () => {
 
 describe('worksheet pages', () => {
   it('makes an index, one page per level and the times table chart, in every language', () => {
-    expect(pages).toHaveLength(LANGS.length * (LEVELS.length + 2));
+    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2));
     expect(byPath.has(`zh-tw/worksheets/${GRID_SLUG}/index.html`)).toBe(true);
     expect(Object.values(SLUGS)).not.toContain(GRID_SLUG);
     expect(byPath.has('worksheets/index.html')).toBe(true);
     expect(byPath.has('worksheets/times-tables-2-5-10/index.html')).toBe(true);
     expect(byPath.has('zh-cn/worksheets/times-tables-2-5-10/index.html')).toBe(true);
-    expect(new Set(Object.values(SLUGS)).size).toBe(LEVELS.length);
+    expect(new Set(Object.values(SLUGS)).size).toBe(PAGE_LEVELS.length);
+  });
+
+  it('keeps a page for every level that had one, and none for the "+ −" levels that mix them', () => {
+    expect(PAGE_LEVELS.map((l) => l.id)).toEqual([21, 22, 1, 2, 3, 4, 5, 6, 11, 12, 13, 14]);
+    for (const l of LEVELS) expect(l.topics === undefined).toBe(PAGE_LEVELS.includes(l));
   });
 
   it('leaves the app language as it was', () => {

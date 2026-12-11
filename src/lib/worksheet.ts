@@ -13,7 +13,8 @@ function fitOnePage(questions: Question[]): Question[] {
 
 /** The questions for each printed page. One big batch, so no sum repeats across pages. */
 export function makeSheets(level: LevelId, perPage: number, pageCount: number, seed: number): Question[][] {
-  const all = generateQuiz({ level, count: perPage * pageCount, seed, kinds: KINDS });
+  // A level that mixes older ones goes from easiest to hardest on every page.
+  const all = generateQuiz({ level, count: perPage * pageCount, seed, kinds: KINDS, rampEvery: perPage });
   return Array.from({ length: pageCount }, (_, p) => fitOnePage(all.slice(p * perPage, (p + 1) * perPage)));
 }
 

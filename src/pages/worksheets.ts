@@ -24,8 +24,11 @@ import { keyAnswer, makeSheets } from '../lib/worksheet';
 export const SITE = 'https://bunnyland.app';
 export const QUESTIONS = 20;
 
-/** The address of each level's page. Never rename one: other sites and search results link to them. */
-export const SLUGS: Record<LevelId, string> = {
+/**
+ * The address of each level's page. Never rename one: other sites and search results link to them.
+ * The "+ −" levels that mix older ones (31–33) have no page: each of their parts has its own.
+ */
+export const SLUGS: Partial<Record<LevelId, string>> = {
   1: 'addition-subtraction-within-20',
   2: 'addition-subtraction-no-carrying',
   3: 'addition-subtraction-carrying-borrowing',
@@ -48,7 +51,10 @@ type PageId = LevelId | 'grid';
 
 export type Page = { path: string; html: string };
 
-const slugOf = (id: PageId) => (id === 'grid' ? GRID_SLUG : SLUGS[id]);
+const slugOf = (id: PageId) => (id === 'grid' ? GRID_SLUG : SLUGS[id]!);
+
+/** The levels with a page, in the app's order. */
+export const PAGE_LEVELS = LEVELS.filter((l) => SLUGS[l.id] !== undefined);
 
 /** Where a page lives, from the site root, ending in "/". English has no language folder. */
 const dirOf = (lang: Lang, id?: PageId) => `${worksheetDir(lang)}${id ? `${slugOf(id)}/` : ''}`;
@@ -109,7 +115,7 @@ function levelCards(lang: Lang, root: string, skip?: PageId): string {
   const gridCard = `<li><a href="${root}${dirOf(lang, 'grid')}"><b>${px('page.grid')}</b><span>${px('page.grid.tag')} · 7 × 8</span></a></li>`;
   return modes
     .map((mode) => {
-      const items = LEVELS.filter((l) => l.mode === mode && l.id !== skip)
+      const items = PAGE_LEVELS.filter((l) => l.mode === mode && l.id !== skip)
         .map((l) => `<li><a href="${root}${dirOf(lang, l.id)}"><b>${esc(topic(l.id))}</b><span>${tx(`level.${l.id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>${l.id === GRID_AFTER && skip !== 'grid' ? gridCard : ''}`)
         .join('');
       return `<h2>${tx(`mode.${mode}.name` as MessageKey)}</h2><ul class="lv-list">${items}</ul>`;
@@ -366,7 +372,7 @@ export function worksheetPages(css: string[]): Page[] {
   try {
     return LANGS.flatMap(({ id }) => {
       activate(id);
-      return [indexPage(id, css), ...LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css)];
+      return [indexPage(id, css), ...PAGE_LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css)];
     });
   } finally {
     activate(before);
@@ -375,7 +381,7 @@ export function worksheetPages(css: string[]): Page[] {
 
 /** sitemap.xml: the app's home page and every worksheet page, each with its translations. */
 export function sitemap(): string {
-  const levels: (PageId | undefined)[] = [undefined, ...LEVELS.map((l) => l.id), 'grid'];
+  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid'];
   const urls = levels.flatMap((level) =>
     LANGS.map((l) => {
       const alts = LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.id}" href="${SITE}/${dirOf(a.id, level)}"/>`).join('\n');

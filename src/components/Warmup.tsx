@@ -24,8 +24,8 @@ export function Warmup({ level }: { level: LevelId }) {
     const go = () => {
       warmed = true;
       warmSound();
-      // Levels that only ask some kinds (21–22: plain sums) would give five of the same; level 1 has every kind.
-      const lvl = levelOf(level).kinds ? 1 : level;
+      // Levels that only ask some kinds (21: plain sums) would give five of the same; level 31 has every kind.
+      const lvl = levelOf(level).kinds ? 31 : level;
       setQuestions(KINDS.map((k, i) => generateQuiz({ level: lvl, count: 1, seed: i + 1, kinds: [k], easeIn: false })[0]));
     };
     // Safari has no requestIdleCallback.

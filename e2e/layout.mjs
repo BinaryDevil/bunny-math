@@ -40,7 +40,7 @@ const browser = await pw[ENGINE].launch();
 const failures = [];
 const results = [];
 
-// "+ −" starts on level 21, the youngest's (first of its 8 levels); with Adventure on, Home lists only the 6 that have it.
+// "+ −" starts on level 21, the youngest's (first of its 4 levels); with Adventure on, Home lists only the 3 that have it.
 function saved(lang, mode, adventure = false) {
   return JSON.stringify({ mode, lang, levelFor: { plus: 21, all: 13 }, explain: 'blocks', length: 10, sound: true, stickers: [], best: {}, adventure });
 }
@@ -155,8 +155,8 @@ for (const size of SIZES) {
       r.problems.push(...(await checkStart(page)));
       // Mode, language, code, print, stickers, sound.
       if (r.controls !== 6) r.problems.push(`expected 6 top-bar controls, found ${r.controls}`);
-      // "+ −": 21, 22 and 1–6; Adventure leaves out 21–22. "All four": 11–14.
-      const want = mode === 'all' ? 4 : adventure ? 6 : 8;
+      // "+ −": 21 and 31–33; Adventure leaves out 21. "All four": 11–14.
+      const want = mode === 'all' ? 4 : adventure ? 3 : 4;
       if (r.cards !== want) r.problems.push(`expected ${want} level cards, found ${r.cards}`);
       results.push({ screen, lang, size: size.join('x'), ok: !r.problems.length, title: r.title });
       if (r.problems.length) failures.push(`${screen} ${lang} ${size.join('x')}: ${r.problems.join('; ')}`);
