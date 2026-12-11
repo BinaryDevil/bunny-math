@@ -18,7 +18,8 @@ There are no accounts. Progress is saved on the device. The only thing that ever
 - [bunnyland.app/worksheets/](https://bunnyland.app/worksheets/): a plain page per level (the older, narrower "+ −" levels, not the four that mix them) with a printable sheet and its answers, in all 9 languages (`/zh-cn/worksheets/`, `/fr/worksheets/`, …). No JavaScript needed.
 - "Practice online" opens the app at that level, in that language (`?code=…&lang=fr`).
 - [bunnyland.app/worksheets/times-table-fill-in/](https://bunnyland.app/worksheets/times-table-fill-in/): a 1–9 times table chart with about half the boxes empty (九九乘法表填空) and the full chart as its answer key, in every language too.
-- Made by `npm run build`, together with `sitemap.xml`. Page addresses (`SLUGS` in `src/pages/worksheets.ts`) must never change, because search results link to them.
+- [bunnyland.app/worksheets/7-times-table/](https://bunnyland.app/worksheets/7-times-table/): a page for each times table from 2 to 10, with 20 questions on that table only (multiplying both ways round, a missing number, dividing), the table itself to look up, and a link to practice it in the app, in every language too.
+- Made by `npm run build`, together with `sitemap.xml`. Page addresses (`SLUGS` and `tableSlug` in `src/pages/worksheets.ts`) must never change, because search results link to them.
 
 **Adventure** (meet Rascal, Bunny's mischievous twin)
 - Every level except the youngest's (with Adventure on, Home doesn't list it). In "+ −", meadow 3 and the showdowns get harder within the level's own number range.

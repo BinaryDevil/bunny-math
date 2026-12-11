@@ -7,6 +7,7 @@
  *   /worksheets/times-tables-2-5-10/      one level, in English
  *   /zh-cn/worksheets/…                   the same in another language
  *   /worksheets/times-table-fill-in/      a 1–9 times table chart with boxes to fill in
+ *   /worksheets/7-times-table/            one times table, 2 to 10
  *
  * Each sheet uses a fixed seed, so a page shows the same questions on every build.
  * The page's words are in src/i18n/pages.ts, the sheet's in the app's own messages, and the
@@ -46,12 +47,23 @@ export const SLUGS: Partial<Record<LevelId, string>> = {
 /** The times table chart to fill in. Never rename it either (it lives in src/lib/pagePaths.ts, for the app's link to it). */
 export { GRID_SLUG };
 
-/** A level's page, or the times table chart's. */
-type PageId = LevelId | 'grid';
+/** The single times tables with a page of their own. */
+export const TABLES = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+export type Table = (typeof TABLES)[number];
+/** A single times table's page: "x7" is the 7 times table. */
+type TableId = `x${Table}`;
+const tableId = (n: Table): TableId => `x${n}`;
+const isTable = (id: PageId): id is TableId => typeof id === 'string' && id.startsWith('x');
+const tableOf = (id: TableId) => Number(id.slice(1)) as Table;
+/** A table's address. Never rename it: other sites and search results link to it. */
+export const tableSlug = (n: Table) => `${n}-times-table`;
+
+/** A level's page, the times table chart's, or a single table's. */
+type PageId = LevelId | 'grid' | TableId;
 
 export type Page = { path: string; html: string };
 
-const slugOf = (id: PageId) => (id === 'grid' ? GRID_SLUG : SLUGS[id]!);
+const slugOf = (id: PageId) => (id === 'grid' ? GRID_SLUG : isTable(id) ? tableSlug(tableOf(id)) : SLUGS[id]!);
 
 /** The levels with a page, in the app's order. */
 export const PAGE_LEVELS = LEVELS.filter((l) => SLUGS[l.id] !== undefined);
@@ -106,6 +118,41 @@ ${questions.map((q, i) => `<div class="ws-q"><span class="n">${i + 1}.</span><sp
 </article>`;
 }
 
+/** 20 questions on one times table: n × k both ways round, a missing number, and dividing by n. Fixed seed per table. */
+export function tableQuestions(n: Table): Question[] {
+  const r = makeRng(3000 + n);
+  const ks = () => r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const times = ks().map((k, i): Question => {
+    const flip = r.chance(0.4);
+    return { id: `t${i}`, kind: 'type', skill: 'times', fact: flip ? { a: k, op: '×', b: n, c: n * k } : { a: n, op: '×', b: k, c: n * k } };
+  });
+  const missing = ks()
+    .filter((k) => k > 1)
+    .slice(0, 5)
+    .map((k, i): Question => ({ id: `m${i}`, kind: 'missing', skill: 'times', hide: n === k || r.chance(0.7) ? 'b' : 'a', fact: { a: n, op: '×', b: k, c: n * k } }));
+  const divide = ks()
+    .slice(0, 5)
+    .map((k, i): Question => ({ id: `d${i}`, kind: 'type', skill: 'divide', fact: { a: n * k, op: '÷', b: n, c: k } }));
+  return r.shuffle([...times, ...missing, ...divide]);
+}
+
+function tableSheetHtml(n: Table): string {
+  const questions = tableQuestions(n);
+  return `<article class="sheet-paper ws-page">
+<header class="ws-head"><div><p class="ws-title">${tx('app.name')} 🐰</p><p class="ws-sub">${px('page.tt', { n })}</p></div>
+<div class="ws-lines"><span>${tx('ws.name')} ____________________</span><span>${tx('ws.date')} ____________</span></div></header>
+<div class="ws-grid">
+${questions.map((q, i) => `<div class="ws-q"><span class="n">${i + 1}.</span><span>${questionHtml(q)}</span></div>`).join('\n')}
+</div>
+</article>
+<article class="sheet-paper ws-answers"><p class="ws-title">${tx('ws.answers')}</p>
+<section class="ws-key"><ol>${questions.map((q) => `<li>${esc(String(keyAnswer(q)))}</li>`).join('')}</ol></section>
+</article>`;
+}
+
+/** "Practice online" opens the smallest level that has this table. */
+export const tableLevel = (n: Table): LevelId => (n === 2 || n === 5 || n === 10 ? 11 : n <= 5 ? 12 : 13);
+
 /** The times table chart comes right after this level's card. */
 const GRID_AFTER: LevelId = 13;
 
@@ -120,7 +167,16 @@ function levelCards(lang: Lang, root: string, skip?: PageId): string {
         .join('');
       return `<h2>${tx(`mode.${mode}.name` as MessageKey)}</h2><ul class="lv-list">${items}</ul>`;
     })
+    .concat(tableCards(lang, root, skip))
     .join('\n');
+}
+
+/** Cards linking to each single times table's page. */
+function tableCards(lang: Lang, root: string, skip?: PageId): string {
+  const items = TABLES.filter((n) => tableId(n) !== skip)
+    .map((n) => `<li><a href="${root}${dirOf(lang, tableId(n))}"><b>${px('page.tt', { n })}</b><span>${n} × 1 … ${n} × 10</span></a></li>`)
+    .join('');
+  return `<h2>${px('page.tt.h2')}</h2><ul class="lv-list">${items}</ul>`;
 }
 
 /** The 1–9 times table chart: rows × columns, with `blank[r][c]` marking the boxes left empty. */
@@ -189,6 +245,8 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 .ws-chart th { background: #FDE4EC; }
 .ws-chart th.corner { background: #D9668A; color: #fff; }
 .ws-answers .ws-chart td { color: #B0456A; }
+.tt-tip { font-size: 17px; margin: 0 0 10px; }
+.tt-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 16px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ws-how { text-align: center; font-size: 16px; color: #555; margin-top: 14px; }
 @media (max-width: 520px) { .ws-chart { font-size: 16px; } .ws-chart :is(th, td) { width: 2em; height: 2em; } }
 @media print { .ws-chart :is(th, td) { width: 2.8em; height: 2.8em; } .ws-chart th, .ws-chart th.corner { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
@@ -343,6 +401,62 @@ ${levelCards(lang, root, 'grid')}
   return { path: `${dir}index.html`, html: shell({ lang, level: 'grid', title, description, body, css, data }) };
 }
 
+/** One times table: a sheet of 20 questions, the table itself to look up, and a link to practice it in the app. */
+function tablePage(lang: Lang, n: Table, css: string[]): Page {
+  const id = tableId(n);
+  const dir = dirOf(lang, id);
+  const root = '../'.repeat(dir.split('/').length - 1);
+  const name = p('page.tt', { n });
+  const desc = p('page.tt.desc', { n });
+  const h1 = p('page.h1', { topic: name });
+  const level = tableLevel(n);
+  const code = encodeCode({ adventure: false, level, length: QUESTIONS, seed: seedFor(level) });
+  const play = `${root}?code=${encodeURIComponent(code)}&amp;lang=${lang}`;
+  const indexUrl = `${SITE}/${dirOf(lang)}`;
+  const steps = Array.from({ length: 5 }, (_, i) => n * (i + 1)).join(', ') + ' …';
+  const body = `<div class="no-print">
+<nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
+<h1>${esc(h1)}</h1>
+<p class="lead">${esc(desc)}</p>
+<p class="lead">${px('page.tt.intro', { n })}</p>
+<div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
+</div>
+${tableSheetHtml(n)}
+<section class="no-print">
+<h2>${px('page.tt.list', { n })}</h2>
+<p class="tt-tip">${px('page.tt.tip', { n, steps })}</p>
+<ol class="tt-list">${Array.from({ length: 10 }, (_, i) => `<li>${n} × ${i + 1} = ${n * (i + 1)}</li>`).join('')}</ol>
+<h2>${px('page.more')}</h2>
+${levelCards(lang, root, id)}
+</section>`;
+  const data = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'LearningResource',
+      name: plain(h1),
+      description: plain(desc),
+      learningResourceType: 'Worksheet',
+      educationalUse: 'Practice',
+      typicalAgeRange: '6-9',
+      isAccessibleForFree: true,
+      inLanguage: lang,
+      url: `${SITE}/${dir}`,
+      provider: { '@type': 'Organization', name: 'Bunny Math', url: `${SITE}/` },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: plain(p('page.all')), item: indexUrl },
+        { '@type': 'ListItem', position: 2, name: plain(name), item: `${SITE}/${dir}` },
+      ],
+    },
+  ];
+  const title = p('page.title', { topic: name });
+  const description = p('page.desc', { desc });
+  return { path: `${dir}index.html`, html: shell({ lang, level: id, title, description, body, css, data }) };
+}
+
 function indexPage(lang: Lang, css: string[]): Page {
   const dir = dirOf(lang);
   const root = '../'.repeat(dir.split('/').length - 1);
@@ -372,7 +486,7 @@ export function worksheetPages(css: string[]): Page[] {
   try {
     return LANGS.flatMap(({ id }) => {
       activate(id);
-      return [indexPage(id, css), ...PAGE_LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css)];
+      return [indexPage(id, css), ...PAGE_LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css), ...TABLES.map((n) => tablePage(id, n, css))];
     });
   } finally {
     activate(before);
@@ -381,7 +495,7 @@ export function worksheetPages(css: string[]): Page[] {
 
 /** sitemap.xml: the app's home page and every worksheet page, each with its translations. */
 export function sitemap(): string {
-  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid'];
+  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid', ...TABLES.map(tableId)];
   const urls = levels.flatMap((level) =>
     LANGS.map((l) => {
       const alts = LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.id}" href="${SITE}/${dirOf(a.id, level)}"/>`).join('\n');

@@ -4,7 +4,7 @@ import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, tableLevel, tableQuestions, tableSlug, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
@@ -31,8 +31,10 @@ describe('page translations', () => {
 });
 
 describe('worksheet pages', () => {
-  it('makes an index, one page per level and the times table chart, in every language', () => {
-    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2));
+  it('makes an index, one page per level, the times table chart and one page per times table, in every language', () => {
+    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2 + TABLES.length));
+    for (const n of TABLES) expect(byPath.has(`ja/worksheets/${tableSlug(n)}/index.html`), `${n}`).toBe(true);
+    for (const n of TABLES) expect([...Object.values(SLUGS), GRID_SLUG]).not.toContain(tableSlug(n));
     expect(byPath.has(`zh-tw/worksheets/${GRID_SLUG}/index.html`)).toBe(true);
     expect(Object.values(SLUGS)).not.toContain(GRID_SLUG);
     expect(byPath.has('worksheets/index.html')).toBe(true);
@@ -142,6 +144,41 @@ describe('worksheet pages', () => {
     const at = index.findIndex((h) => h.endsWith('/times-tables-up-to-10/'));
     expect(index[at + 1]).toBe(`../worksheets/${GRID_SLUG}/`);
     expect(hrefs(`worksheets/${GRID_SLUG}/index.html`).filter((h) => h.includes(GRID_SLUG))).toHaveLength(0);
+  });
+
+  it('gives each times table 20 questions on that table only, from × 1 to × 10, with dividing and missing numbers', () => {
+    for (const n of TABLES) {
+      const qs = tableQuestions(n);
+      expect(qs).toHaveLength(QUESTIONS);
+      for (const { fact } of qs) {
+        expect([fact.a, fact.b], `${n}: ${fact.a} ${fact.op} ${fact.b}`).toContain(n);
+        if (fact.op === '×') expect(fact.c).toBe(fact.a * fact.b);
+        else expect(fact.a).toBe(fact.b * fact.c);
+      }
+      expect(qs.filter((q) => q.fact.op === '÷')).toHaveLength(5);
+      expect(qs.filter((q) => q.kind === 'missing')).toHaveLength(5);
+      const ks = qs.filter((q) => q.kind === 'type' && q.fact.op === '×').map((q) => (q.fact.a === n ? q.fact.b : q.fact.a));
+      expect(ks.sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    }
+  });
+
+  it('shows the times table itself on its page, and opens the app at a level that has it', () => {
+    const d = doc(`zh-tw/worksheets/${tableSlug(7)}/index.html`);
+    expect(d.title).toBe('7的乘法練習題 – 免費下載列印，附答案');
+    expect([...d.querySelectorAll('.tt-list li')].map((li) => li.textContent)).toEqual(Array.from({ length: 10 }, (_, i) => `7 × ${i + 1} = ${7 * (i + 1)}`));
+    expect(d.querySelectorAll('.ws-q')).toHaveLength(QUESTIONS);
+    const play = new URL(d.querySelector('.page-actions a')!.getAttribute('href')!, 'https://x.test/zh-tw/worksheets/7-times-table/');
+    expect(play.searchParams.get('lang')).toBe('zh-TW');
+    expect(decodeCode(play.searchParams.get('code')!)).toMatchObject({ adventure: false, level: tableLevel(7), length: QUESTIONS });
+    expect([tableLevel(2), tableLevel(5), tableLevel(10), tableLevel(3), tableLevel(7)]).toEqual([11, 11, 11, 12, 13]);
+  });
+
+  it('links every page to each times table, but not a table to itself', () => {
+    const hrefs = (path: string) => [...doc(path).querySelectorAll('.lv-list a')].map((a) => a.getAttribute('href')!);
+    for (const n of TABLES) expect(hrefs('worksheets/index.html')).toContain(`../worksheets/${tableSlug(n)}/`);
+    const own = hrefs(`de/worksheets/${tableSlug(4)}/index.html`);
+    expect(own.filter((h) => h.includes(tableSlug(4)))).toHaveLength(0);
+    expect(own).toContain(`../../../de/worksheets/${tableSlug(5)}/`);
   });
 
   it('shows the same questions on every build', () => {
