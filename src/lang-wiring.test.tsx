@@ -146,11 +146,11 @@ describe('a manual pick', () => {
   });
 
   it('keeps the rest of the saved progress', () => {
-    localStorage.setItem(KEY, JSON.stringify({ mode: 'all', stickers: ['🍓'], levelFor: { plus: 3, all: 12 } }));
+    localStorage.setItem(KEY, JSON.stringify({ mode: 'all', stickers: ['🍓'], levelFor: { plus: 32, all: 12 } }));
     setBrowser(['en']);
     mount();
     pick('pt');
-    expect(stored()).toMatchObject({ lang: 'pt', mode: 'all', stickers: ['🍓'], levelFor: { plus: 3, all: 12 } });
+    expect(stored()).toMatchObject({ lang: 'pt', mode: 'all', stickers: ['🍓'], levelFor: { plus: 32, all: 12 } });
   });
 
   it('a saved language that is no longer offered is ignored in favour of the browser', () => {
@@ -184,21 +184,30 @@ describe('browserLangs', () => {
   });
 });
 
-describe('levels 21–22, the youngest\'s, first in "+ −"', () => {
+describe('"+ −" has four levels, the youngest\'s first', () => {
   const click = (el: Element | null) => act(() => (el as HTMLElement).click());
   const examples = () => [...root.querySelectorAll('.level .lv-eg')].map((e) => e.textContent);
 
-  it('keeps two modes, and lists the new levels first in "+ −"', () => {
+  it('keeps two modes, and lists one level per number range in "+ −"', () => {
     setBrowser(['fr']);
     mount();
     expect(root.querySelectorAll('.mode-card')).toHaveLength(2);
     click(root.querySelector('.mode-card.m-plus'));
-    expect(examples()).toEqual(['3 + 4', '8 + 5', '7 + 8', '34 + 5', '38 + 7', '46 + 37', '325 + 148', '503 − 167']);
-    expect(root.querySelector('.level .lv-name')!.textContent).toBe('Premiers calculs');
+    expect(examples()).toEqual(['3 + 4', '8 + 5', '46 + 37', '503 − 167']);
+    expect([...root.querySelectorAll('.level .lv-name')].map((e) => e.textContent)).toEqual(['Jusqu’à 10', 'Jusqu’à 20', 'Jusqu’à 100', 'Jusqu’à 1000']);
+    expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('8 + 5');
+  });
+
+  it('opens a child\'s older level as the level it is now part of', () => {
+    localStorage.setItem(KEY, JSON.stringify({ mode: 'plus', levelFor: { plus: 3, all: 11 }, best: { 3: 2 } }));
+    setBrowser(['en']);
+    mount();
+    expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('46 + 37');
+    expect(root.querySelector('.level[aria-checked="true"] .lv-stars')!.textContent).toBe('⭐⭐');
   });
 
   it('asks a plain one-digit sum with the keypad', () => {
-    localStorage.setItem(KEY, JSON.stringify({ mode: 'plus', levelFor: { plus: 22, all: 11 } }));
+    localStorage.setItem(KEY, JSON.stringify({ mode: 'plus', levelFor: { plus: 21, all: 11 } }));
     setBrowser(['en']);
     mount();
     click(root.querySelector('.start'));
@@ -208,12 +217,12 @@ describe('levels 21–22, the youngest\'s, first in "+ −"', () => {
     expect(root.querySelector('.story, .choices, .sign')).toBeNull();
   });
 
-  it('are not in Adventure, which starts from level 1 instead, and the saved level is kept', () => {
+  it('the youngest\'s level is not in Adventure, which starts from up to 20 instead, and the saved level is kept', () => {
     localStorage.setItem(KEY, JSON.stringify({ mode: 'plus', levelFor: { plus: 21, all: 11 }, adventure: true }));
     setBrowser(['en']);
     mount();
-    expect(examples()).toEqual(['7 + 8', '34 + 5', '38 + 7', '46 + 37', '325 + 148', '503 − 167']);
-    expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('7 + 8');
+    expect(examples()).toEqual(['8 + 5', '46 + 37', '503 − 167']);
+    expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('8 + 5');
     click(root.querySelector('.adv-switch'));
     expect(examples()[0]).toBe('3 + 4');
     expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('3 + 4');

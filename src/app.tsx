@@ -56,8 +56,8 @@ export function App() {
   activate(lang);
   const mode: Mode = saved.mode ?? 'plus';
   const level = saved.levelFor[mode];
-  // Levels 21–22 (the youngest's) have no Adventure: in Adventure, Home offers the mode's other
-  // levels, and a saved 21–22 starts from the first of them. The saved level stays as it was.
+  // Level 21 (the youngest's) has no Adventure: in Adventure, Home offers the mode's other
+  // levels, and a saved 21 starts from the first of them. The saved level stays as it was.
   const advLevel = hasAdventure(level) ? level : levelsFor(mode).find((l) => hasAdventure(l.id))!.id;
 
   useEffect(() => {

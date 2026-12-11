@@ -1,5 +1,5 @@
 import { isLang, type Lang } from '../i18n';
-import { LEVELS } from './generator';
+import { LEVELS, shownLevel } from './generator';
 import type { LevelId, Mode } from './types';
 
 /** How many questions a quiz can have. */
@@ -81,7 +81,7 @@ export function recordRun(adv: AdvStats, run: { code: string; carrots: number; w
 }
 
 const KEY = 'bunny-math:v1';
-const DEFAULTS: Saved = { levelFor: { plus: 1, all: 11 }, explain: 'blocks', length: 15, sound: true, stickers: [], best: {}, adventure: false, adv: freshAdv() };
+const DEFAULTS: Saved = { levelFor: { plus: 31, all: 11 }, explain: 'blocks', length: 15, sound: true, stickers: [], best: {}, adventure: false, adv: freshAdv() };
 
 export function load(): Saved {
   try {
@@ -95,7 +95,11 @@ export function load(): Saved {
 
 const fresh = (): Saved => ({ ...DEFAULTS, levelFor: { ...DEFAULTS.levelFor }, stickers: [], best: {}, adv: freshAdv() });
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isLevelIn = (mode: Mode, v: unknown): v is LevelId => LEVELS.some((l) => l.mode === mode && l.id === v);
+/** The level Home lists for a saved one in this mode: an older level moves to the one it is now part of. */
+const shownIn = (mode: Mode, v: unknown): LevelId | undefined => {
+  const l = LEVELS.find((x) => x.mode === mode && x.id === v);
+  return l && shownLevel(l.id);
+};
 
 /**
  * Turns whatever was in storage into a valid save. Anything missing, from an older version, or
@@ -108,8 +112,8 @@ export function clean(data: unknown): Saved {
   const levelFor = isObj(data.levelFor) ? data.levelFor : {};
   // Saves from before modes existed kept a single add/take-away level.
   const plus = data.levelFor === undefined ? data.level : levelFor.plus;
-  if (isLevelIn('plus', plus)) out.levelFor.plus = plus;
-  if (isLevelIn('all', levelFor.all)) out.levelFor.all = levelFor.all;
+  out.levelFor.plus = shownIn('plus', plus) ?? out.levelFor.plus;
+  out.levelFor.all = shownIn('all', levelFor.all) ?? out.levelFor.all;
   if (data.explain === 'blocks' || data.explain === 'column') out.explain = data.explain;
   // A language that is no longer offered falls back to the browser's language.
   if (isLang(data.lang)) out.lang = data.lang;
@@ -121,6 +125,13 @@ export function clean(data: unknown): Saved {
     for (const l of LEVELS) {
       const n = data.best[l.id];
       if (typeof n === 'number' && n >= 0 && n <= 3) out.best[l.id] = Math.floor(n);
+    }
+    // An older level's best stars move to the level it is now part of (the most of them).
+    for (const l of LEVELS) {
+      const n = out.best[l.id];
+      if (l.partOf === undefined || n === undefined) continue;
+      out.best[l.partOf] = Math.max(out.best[l.partOf] ?? 0, n);
+      delete out.best[l.id];
     }
   }
   if (typeof data.adventure === 'boolean') out.adventure = data.adventure;

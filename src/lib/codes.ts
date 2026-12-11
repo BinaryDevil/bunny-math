@@ -23,7 +23,7 @@ export const CODE_EMOJI = [
 ] as const;
 
 /** New levels go on the end, so every older code still means the same level. */
-const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 21, 22];
+const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 21, 22, 31, 32, 33];
 export const SEED_BITS = 20;
 export const MAX_DEPTH = 3;
 

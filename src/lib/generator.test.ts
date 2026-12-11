@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { correctAnswer, generateQuiz, hasAdventure, levelOf, LEVELS, levelsFor, makeChoices, makeFact, MODES, nextLevel, regroupCount, regroups } from './generator';
+import { correctAnswer, generateQuiz, hasAdventure, levelOf, LEVELS, levelsFor, makeChoices, makeFact, MODES, nextLevel, regroupCount, regroups, shownLevel, stepUp, toughness } from './generator';
 import { makeSheets } from './worksheet';
 import { makeRng } from './rng';
 import type { LevelId, Op } from './types';
@@ -74,8 +74,8 @@ describe('bigger numbers, times and divide', () => {
         const want = { '+': f.a + f.b, '-': f.a - f.b, '×': f.a * f.b, '÷': f.a / f.b }[f.op];
         expect(f.c).toBe(want);
         expect(Number.isInteger(f.c)).toBe(true);
-        // The youngest's levels (21–22) may take away 1 and make 0 (5 − 5); the others never do.
-        const young = level === 21 || level === 22;
+        // The youngest's levels (21–22, and 31, which has 22 in it) may take away 1 and make 0 (5 − 5); the others never do.
+        const young = level === 21 || level === 22 || level === 31;
         expect(f.c).toBeGreaterThanOrEqual(young ? 0 : 1);
         expect(f.c).toBeLessThanOrEqual(999);
         expect(f.b).toBeGreaterThanOrEqual(young ? 1 : 2);
@@ -135,11 +135,13 @@ describe('bigger numbers, times and divide', () => {
   });
 
   it('the next level stays in the same mode', () => {
-    expect(nextLevel(22)).toBe(1);
-    expect(nextLevel(4)).toBe(5);
-    expect(nextLevel(6)).toBe(null);
+    expect([nextLevel(21), nextLevel(31), nextLevel(32), nextLevel(33)]).toEqual([31, 32, 33, null]);
     expect(nextLevel(13)).toBe(14);
     expect(nextLevel(14)).toBe(null);
+  });
+
+  it('an older level (from a share code) leads to the level it is part of, or the one after if it was the hardest part', () => {
+    expect([nextLevel(22), nextLevel(1), nextLevel(2), nextLevel(3), nextLevel(4), nextLevel(5), nextLevel(6)]).toEqual([31, 32, 32, 32, 33, 33, null]);
   });
 });
 
@@ -156,13 +158,13 @@ describe('levels 21–22: one-digit sums for the youngest, first in "+ −"', ()
       ...makeSheets(level, 20, 3, seed).flat(),
     ]);
 
-  it('are the first levels of "+ −", in no other mode, and have no Adventure', () => {
+  it('21 is the first level of "+ −", 22 is part of 31, they are in no other mode, and have no Adventure', () => {
     expect(Object.keys(MODES)).toEqual(['plus', 'all']);
-    expect(levelsFor('plus').map((l) => l.id)).toEqual([21, 22, 1, 2, 3, 4, 5, 6]);
+    expect(levelsFor('plus').map((l) => l.id)).toEqual([21, 31, 32, 33]);
     expect(levelsFor('all').map((l) => l.id)).toEqual([11, 12, 13, 14]);
     expect(YOUNG.map(hasAdventure)).toEqual([false, false]);
     expect(LEVELS.filter((l) => !YOUNG.includes(l.id as 21)).every((l) => hasAdventure(l.id))).toBe(true);
-    expect([nextLevel(21), nextLevel(22)]).toEqual([22, 1]);
+    expect([nextLevel(21), nextLevel(22), shownLevel(22)]).toEqual([31, 31, 31]);
     // An unknown level still falls back to level 1, as before.
     expect(levelOf(99 as 1).id).toBe(1);
   });
@@ -273,6 +275,81 @@ describe('answers', () => {
           expect(ans).toBe(q.fact.c < q.than ? '<' : q.fact.c > q.than ? '>' : '=');
         } else expect(ans).toBe(q.fact.c);
       }
+    }
+  });
+});
+
+describe('"+ −" has four levels, one per number range, each mixing older levels from easiest to hardest', () => {
+  const PARTS = { 31: [22, 1], 32: [2, 3, 4], 33: [5, 6] } as const;
+  type Merged = keyof typeof PARTS;
+  const MERGED = [31, 32, 33] as const;
+  /** Which older level could have made this sum. */
+  const fits: Record<number, (f: { a: number; op: Op; b: number; c: number }) => boolean> = {
+    22: (f) => f.a <= 9 && f.b <= 9,
+    1: (f) => Math.max(f.a, f.b, f.c) <= 20,
+    2: (f) => f.a >= 10 && f.c <= 99 && !regroups(f) && (f.b < 10 || f.b % 10 === 0),
+    3: (f) => f.a >= 10 && f.b <= 9 && f.c <= 99 && regroupCount(f) === 1,
+    4: (f) => f.b >= 11 && f.c <= 99 && f.a <= 99,
+    5: (f) => Math.max(f.a, f.c) >= 100 && regroupCount(f) <= 1,
+    6: (f) => Math.max(f.a, f.c) >= 100 && regroupCount(f) >= 2,
+  };
+
+  it('Home lists each older level under the level it is now part of', () => {
+    for (const id of MERGED) {
+      expect(levelOf(id).topics).toEqual(PARTS[id]);
+      for (const part of PARTS[id]) expect(shownLevel(part)).toBe(id);
+      expect(hasAdventure(id)).toBe(true);
+    }
+    expect(shownLevel(21)).toBe(21);
+    expect(shownLevel(13)).toBe(13);
+  });
+
+  it.each(MERGED)('level %i asks its parts in turn, easiest first, every question type, with the part\'s tier', (level) => {
+    const parts = PARTS[level as Merged];
+    const kinds = new Set<string>();
+    for (const seed of SEEDS.slice(0, 60)) {
+      const quiz = generateQuiz({ level, count: 15, seed });
+      quiz.forEach((q, i) => {
+        const part = parts[Math.floor((i * parts.length) / 15)];
+        expect(fits[part](q.fact), `${level} q${i + 1} ${q.fact.a}${q.fact.op}${q.fact.b} as part ${part}`).toBe(true);
+        expect(['+', '-']).toContain(q.fact.op);
+        expect(q.tier).toBe(part === 22 ? 1 : Math.max(1, part));
+        kinds.add(q.kind);
+      });
+      expect(new Set(quiz.map((q) => `${q.fact.a}${q.fact.op}${q.fact.b}`)).size).toBe(15);
+    }
+    expect(kinds.size).toBe(5);
+  });
+
+  it('a printed sheet starts easy and ends hard on every page', () => {
+    for (const seed of SEEDS.slice(0, 20)) {
+      for (const page of makeSheets(32, 20, 3, seed)) {
+        expect(fits[2](page[0].fact)).toBe(true);
+        expect(fits[4](page[19].fact)).toBe(true);
+      }
+    }
+  });
+
+  it('practice after a quiz finds the missed skill in whichever part has it', () => {
+    for (const seed of SEEDS.slice(0, 30)) {
+      for (const q of generateQuiz({ level: 32, count: 10, seed, skills: ['carry'] })) expect(q.skill).toBe('carry');
+      for (const q of generateQuiz({ level: 33, count: 10, seed, skills: ['add'] })) expect(q.skill).toBe('add');
+      for (const q of generateQuiz({ level: 31, count: 10, seed, skills: ['sub20'] })) expect(q.skill).toBe('sub20');
+    }
+  });
+
+  it('Adventure steps up within the level\'s own range, and older levels keep their old steps', () => {
+    expect([stepUp(31, 31), stepUp(31, 1)]).toEqual([1, null]);
+    expect([stepUp(32, 32), stepUp(32, 4)]).toEqual([4, null]);
+    expect([stepUp(33, 33), stepUp(33, 6)]).toEqual([6, null]);
+    expect([stepUp(1, 1), stepUp(1, 2), stepUp(4, 5), stepUp(6, 6), stepUp(13, 13), stepUp(14, 14)]).toEqual([2, 3, 6, null, 14, null]);
+  });
+
+  it('hard picks stay in the part they were asked from', () => {
+    for (const seed of SEEDS.slice(0, 30)) {
+      const quiz = generateQuiz({ level: 32, count: 15, seed, hard: true });
+      expect(fits[2](quiz[0].fact)).toBe(true);
+      expect(quiz.every((q) => q.hard && toughness(q.fact) >= 0)).toBe(true);
     }
   });
 });

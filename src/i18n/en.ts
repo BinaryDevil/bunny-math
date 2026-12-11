@@ -25,8 +25,14 @@ export const en = {
   'mode.aria': 'What to practice',
 
   // Levels
-  'level.21.name': 'First sums',
-  'level.21.blurb': 'Up to 10',
+  'level.21.name': 'Up to 10',
+  'level.21.blurb': 'First sums',
+  'level.31.name': 'Up to 20',
+  'level.31.blurb': 'Past 10',
+  'level.32.name': 'Up to 100',
+  'level.32.blurb': 'Two-digit numbers',
+  'level.33.name': 'Up to 1000',
+  'level.33.blurb': 'Three-digit numbers',
   'level.22.name': 'Past 10',
   'level.22.blurb': 'Up to 18',
   'level.1.name': 'Warm-up',

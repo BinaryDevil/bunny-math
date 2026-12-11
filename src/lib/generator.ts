@@ -6,8 +6,19 @@ import type { Answer, CompareSign, Fact, Kind, LevelId, Mode, Op, Question, Skil
  * Level names and blurbs are translated: `level.<id>.name` and `level.<id>.blurb`.
  * - `kinds`: the only question formats the level asks (unset: all of them).
  * - `adventure: false`: the level has no Adventure (so no carrots and no leaderboard).
+ * - `topics`: the level mixes these older levels' sums, easiest first, and a quiz goes from one to the next.
+ * - `partOf`: an older level, now part of this one. Home doesn't list it, but share codes, worksheet
+ *   pages and Adventure still use it, so it must keep making exactly the same sums.
  */
-export type Level = { id: LevelId; mode: Mode; example: string; kinds?: readonly Kind[]; adventure?: false };
+export type Level = {
+  id: LevelId;
+  mode: Mode;
+  example: string;
+  kinds?: readonly Kind[];
+  adventure?: false;
+  topics?: readonly LevelId[];
+  partOf?: LevelId;
+};
 
 /** Mode names and blurbs are translated: `mode.<mode>.name` and `mode.<mode>.blurb`. */
 export const MODES: Record<Mode, { signs: string }> = {
@@ -15,18 +26,25 @@ export const MODES: Record<Mode, { signs: string }> = {
   all: { signs: '+ − × ÷' },
 };
 
-/** Each mode's levels, easiest first. */
+/**
+ * Each mode's levels, easiest first. "Plus" shows four, one per number range: up to 10, 20, 100
+ * and 1000. The older, narrower levels it had before (22 and 1–6) come after, kept for share codes,
+ * worksheet pages and Adventure, in their old order.
+ */
 export const LEVELS: readonly Level[] = [
   // For the youngest: plain "3 + 4 = ?" and "7 − 2 = ?" with one-digit numbers. No missing numbers,
   // compare or stories, and no Adventure (Rascal, hearts and carrots are for the older levels).
   { id: 21, mode: 'plus', example: '3 + 4', kinds: ['type'], adventure: false },
-  { id: 22, mode: 'plus', example: '8 + 5', kinds: ['type'], adventure: false },
-  { id: 1, mode: 'plus', example: '7 + 8' },
-  { id: 2, mode: 'plus', example: '34 + 5' },
-  { id: 3, mode: 'plus', example: '38 + 7' },
-  { id: 4, mode: 'plus', example: '46 + 37' },
-  { id: 5, mode: 'plus', example: '325 + 148' },
-  { id: 6, mode: 'plus', example: '503 − 167' },
+  { id: 31, mode: 'plus', example: '8 + 5', topics: [22, 1] },
+  { id: 32, mode: 'plus', example: '46 + 37', topics: [2, 3, 4] },
+  { id: 33, mode: 'plus', example: '503 − 167', topics: [5, 6] },
+  { id: 22, mode: 'plus', example: '8 + 5', kinds: ['type'], adventure: false, partOf: 31 },
+  { id: 1, mode: 'plus', example: '7 + 8', partOf: 31 },
+  { id: 2, mode: 'plus', example: '34 + 5', partOf: 32 },
+  { id: 3, mode: 'plus', example: '38 + 7', partOf: 32 },
+  { id: 4, mode: 'plus', example: '46 + 37', partOf: 32 },
+  { id: 5, mode: 'plus', example: '325 + 148', partOf: 33 },
+  { id: 6, mode: 'plus', example: '503 − 167', partOf: 33 },
   { id: 11, mode: 'all', example: '5 × 3' },
   { id: 12, mode: 'all', example: '4 × 6' },
   { id: 13, mode: 'all', example: '7 × 8' },
@@ -36,10 +54,32 @@ export const LEVELS: readonly Level[] = [
 export const levelOf = (id: LevelId) => LEVELS.find((l) => l.id === id) ?? LEVELS.find((l) => l.id === 1)!;
 /** Whether a level can be played as an Adventure. */
 export const hasAdventure = (id: LevelId) => levelOf(id).adventure !== false;
-export const levelsFor = (mode: Mode) => LEVELS.filter((l) => l.mode === mode);
+/** The levels Home lists for a mode, easiest first. */
+export const levelsFor = (mode: Mode) => LEVELS.filter((l) => l.mode === mode && l.partOf === undefined);
+/** The level Home lists that this one is part of (itself, for a level Home lists). */
+export const shownLevel = (id: LevelId): LevelId => levelOf(id).partOf ?? levelOf(id).id;
+
+/** The level after this one on Home ("Next level"). An older level leads to the one it is part of, unless it was that one's hardest. */
 export function nextLevel(id: LevelId): LevelId | null {
+  const shown = shownLevel(id);
+  const topics = levelOf(shown).topics;
+  if (shown !== id && topics && topics[topics.length - 1] !== id) return shown;
   const list = levelsFor(levelOf(id).mode);
-  const i = list.findIndex((l) => l.id === id);
+  const i = list.findIndex((l) => l.id === shown);
+  return list[i + 1]?.id ?? null;
+}
+
+/**
+ * A step harder, for Adventure's later meadows and showdowns, in a run at `runLevel`.
+ * A level that mixes older ones stays in its own number range: one step up is its hardest part
+ * (Up to 100 → its two-digit sums), and there it stops (null: hard picks stand in).
+ * Every other level keeps the order it always had, so a share code plays the same run as before.
+ */
+export function stepUp(runLevel: LevelId, from: LevelId): LevelId | null {
+  const topics = levelOf(runLevel).topics;
+  if (topics) return from === runLevel ? topics[topics.length - 1] : null;
+  const list = LEVELS.filter((l) => l.mode === levelOf(from).mode && !l.topics);
+  const i = list.findIndex((l) => l.id === from);
   return list[i + 1]?.id ?? null;
 }
 
@@ -85,7 +125,7 @@ export const regroups = (f: Fact) => regroupCount(f) > 0;
 export function skillOf(f: Fact, level: LevelId): Skill {
   if (f.op === '×') return 'times';
   if (f.op === '÷') return 'divide';
-  if (level === 1 || level === 11 || level === 21 || level === 22) return f.op === '+' ? 'add20' : 'sub20';
+  if (level === 1 || level === 11 || level === 21 || level === 22 || level === 31) return f.op === '+' ? 'add20' : 'sub20';
   if (regroups(f)) return f.op === '+' ? 'carry' : 'borrow';
   return f.op === '+' ? 'add' : 'sub';
 }
@@ -254,8 +294,17 @@ const plusOnly =
   (r, op) =>
     pm(r, op === '-' || op === '÷' ? '-' : '+');
 
+/** A level that mixes older ones, asked for a single sum: one of its parts, picked at random. */
+const anyOf =
+  (...ids: LevelId[]): Gen =>
+  (r, op) =>
+    BY_LEVEL[r.pick(ids)](r, op);
+
 const BY_LEVEL: Record<LevelId, Gen> = {
   21: oneDigit(ADD_TO_10, TAKE_ALL),
+  31: anyOf(22, 1),
+  32: anyOf(2, 3, 4),
+  33: anyOf(5, 6),
   22: oneDigit(ADD_PAST_10, TAKE_BIG),
   1: plusOnly(level1),
   2: plusOnly(level2),
@@ -420,9 +469,11 @@ export type QuizOptions = {
   hard?: boolean;
   /** The first two questions are plain sums, to ease in. Off for Adventure's later meadows. */
   easeIn?: boolean;
+  /** In a level that mixes older ones, go from easiest to hardest again every this many questions (a printed page). Unset: once. */
+  rampEvery?: number;
 };
 
-export function generateQuiz({ level, count, seed, skills, kinds, hard = false, easeIn = true }: QuizOptions): Question[] {
+export function generateQuiz({ level, count, seed, skills, kinds, hard = false, easeIn = true, rampEvery }: QuizOptions): Question[] {
   const r = makeRng(seed);
   const seen = new Set<string>();
   const out: Question[] = [];
@@ -431,22 +482,30 @@ export function generateQuiz({ level, count, seed, skills, kinds, hard = false, 
   // Some levels only ask some formats (21–22: plain sums only), whatever was asked for.
   const only = levelOf(level).kinds;
   const ops = r.shuffle(Array.from({ length: count }, (_, i) => pattern[i % pattern.length]));
+  // A level that mixes older ones asks each part's sums in turn, easiest first: Up to 100 starts
+  // at 34 + 5 and ends at 46 + 37. Every other level makes its own sums, exactly as it always has.
+  const topics = levelOf(level).topics;
+  const every = Math.max(1, Math.min(count, rampEvery ?? count));
+  const partAt = (i: number) => (topics ? topics[Math.floor(((i % every) * topics.length) / every)] : level);
 
   for (let i = 0; i < count; i++) {
-    let fact = makeFact(r, level, ops[i], hard);
+    let from = partAt(i);
+    let fact = makeFact(r, from, ops[i], hard);
     for (let tries = 0; tries < 200; tries++) {
       const key = `${fact.a}${fact.op}${fact.b}`;
-      const skillOk = !skills?.length || skills.includes(skillOf(fact, level));
+      const skillOk = !skills?.length || skills.includes(skillOf(fact, from));
       if (!seen.has(key) && skillOk) break;
-      fact = makeFact(r, level, skills?.length ? undefined : ops[i], hard);
+      // Practising a skill: any part of the level may have it ("carrying" never comes up in 34 + 5).
+      if (topics && skills?.length) from = r.pick(topics);
+      fact = makeFact(r, from, skills?.length ? undefined : ops[i], hard);
     }
     seen.add(`${fact.a}${fact.op}${fact.b}`);
     // Ease in: the first two questions are always plain sums.
     let kind = i < 2 && easeIn ? 'type' : pickKind(r);
     if (kinds && !kinds.includes(kind)) kind = r.pick(kinds);
     if (only && !only.includes(kind)) kind = only[0];
-    const q = makeQuestion(r, `q${i + 1}`, fact, skillOf(fact, level), kind);
-    q.tier = tierOf(level, fact.op);
+    const q = makeQuestion(r, `q${i + 1}`, fact, skillOf(fact, from), kind);
+    q.tier = tierOf(from, fact.op);
     if (hard) q.hard = true;
     out.push(q);
   }

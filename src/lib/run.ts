@@ -9,7 +9,7 @@
  * the same questions, whatever treats they pick or use.
  */
 import { CARROTS, MAX_HEARTS, MAX_RASCAL_HEARTS, MEADOWS, QUESTIONS_PER_MEADOW, START_HEARTS, tierOfLevel, worth } from './carrots';
-import { generateQuiz, nextLevel } from './generator';
+import { generateQuiz, stepUp } from './generator';
 import { makeRng } from './rng';
 import type { Kind, LevelId, Question, Skill } from './types';
 
@@ -94,12 +94,12 @@ const pathNo = (p: Path) => (p === 'sunny' ? 0 : 1);
 export type Spec = { level: LevelId; hard: boolean };
 
 /**
- * Meadow 1 is the chosen level; meadow 3 is a level up. The Tricky path is a step harder:
- * the toughest sums of a level ("hard picks"), or the next level. At the top level, where there
- * is no next level, hard picks stand in for it.
+ * Meadow 1 is the chosen level; meadow 3 is a step up. The Tricky path is a step harder:
+ * the toughest sums of a level ("hard picks"), or the step up. Where there is no step up (the top
+ * level, or the hardest part of a level that mixes older ones), hard picks stand in for it.
  */
 export function meadowSpec(level: LevelId, meadow: number, path: Path): Spec {
-  const up = nextLevel(level);
+  const up = stepUp(level, level);
   const tricky = path === 'tricky';
   if (meadow === 0) return { level, hard: tricky };
   if (meadow === 1) return tricky ? (up ? { level: up, hard: false } : { level, hard: true }) : { level, hard: false };
@@ -109,7 +109,7 @@ export function meadowSpec(level: LevelId, meadow: number, path: Path): Spec {
 /** A showdown is one step above its meadow. */
 export function showdownSpec(level: LevelId, meadow: number, path: Path): Spec {
   const m = meadowSpec(level, meadow, path);
-  const up = nextLevel(m.level);
+  const up = stepUp(level, m.level);
   return up ? { level: up, hard: m.hard } : { level: m.level, hard: true };
 }
 

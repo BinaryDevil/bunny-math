@@ -20,10 +20,10 @@ const BASE = process.env.E2E_URL || `http://127.0.0.1:${PORT}/`;
 const LANGS = (process.env.E2E_LANGS || 'en,zh-CN,zh-TW,fr,es,de,ja,ko,pt').split(',');
 const SIZES = (process.env.E2E_SIZES || '430x932,393x852,375x667,375x548,320x568,932x430,1024x640,1280x800').split(',').map((s) => s.split('x').map(Number));
 const KEY = 'bunny-math:v1';
-// Plus level 6 has 3-digit sums (hundreds squares, column method); all level 14 has times/divide.
+// Plus level 33 (up to 1000) has 3-digit sums (hundreds squares, column method); all level 14 has times/divide.
 // Level 21 (the youngest's, first in "+ −") asks only plain one-digit "a + b" and "a − b" on the keypad.
 const RUNS = [
-  { id: 'plus', mode: 'plus', level: 6, seed: 7 },
+  { id: 'plus', mode: 'plus', level: 33, seed: 7 },
   { id: 'all', mode: 'all', level: 14, seed: 11 },
   { id: 'young', mode: 'plus', level: 21, seed: 3 },
 ];
@@ -179,7 +179,7 @@ async function walk(size, lang) {
   await page.context().close();
 
   for (const run of RUNS) {
-    const state = JSON.stringify({ mode: run.mode, lang, levelFor: { plus: run.mode === 'plus' ? run.level : 1, all: run.mode === 'all' ? run.level : 11 }, explain: 'blocks', length: 10, sound: false, stickers: ['🥕', '🌈'], best: { [run.level]: 2 } });
+    const state = JSON.stringify({ mode: run.mode, lang, levelFor: { plus: run.mode === 'plus' ? run.level : 31, all: run.mode === 'all' ? run.level : 11 }, explain: 'blocks', length: 10, sound: false, stickers: ['🥕', '🌈'], best: { [run.level]: 2 } });
     page = await newPage(size, state, `?seed=${run.seed}`);
     await check(page, `home/${run.id} ${tag}`, run.id === 'plus' ? `s-home-${tag}` : null);
 
