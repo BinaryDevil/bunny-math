@@ -9,7 +9,8 @@ import { Results, starsFor } from './components/Results';
 import { RestoreDialog } from './components/Share';
 import { Stickers } from './components/Stickers';
 import { Worksheet } from './components/Worksheet';
-import { activate, browserLangs, detectLang, isLang, LangContext, t, type Lang } from './i18n';
+import { langFromPath } from './lib/pagePaths';
+import { activate, browserLangs, detectLang, isLang, LANGS, LangContext, t, type Lang } from './i18n';
 import { handleBack, hasBackHandler } from './lib/back';
 import { backupFromUrl, backupLink, mergeBackup } from './lib/backup';
 import { codeFromUrl, encodeCode, shareSeed, type ShareCode } from './lib/codes';
@@ -39,8 +40,11 @@ const isOurs = (state: unknown) => typeof state === 'object' && state !== null &
 
 /** A ?seed=123 link always gives the same first quiz, handy for siblings racing each other. */
 const urlSeed = Number(new URLSearchParams(location.search).get('seed')) || null;
-/** A ?lang=fr link (from the worksheet pages) opens in that language, until the child picks one. It is never saved. */
-const urlLang = new URLSearchParams(location.search).get('lang');
+/**
+ * A ?lang=fr link (from the worksheet pages), or the French game page (/fr/, which search engines
+ * list), opens in that language until the child picks one. It is never saved.
+ */
+const urlLang = new URLSearchParams(location.search).get('lang') ?? langFromPath(location.pathname, LANGS.map((l) => l.id));
 /** A ?code=🍓🦄🌙🐱🌸 link opens the "Have a code?" box on Home, ready to play. */
 const urlCode = codeFromUrl();
 /** A #restore=… backup link (from the sticker book) offers to bring that progress back. */
