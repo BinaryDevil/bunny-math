@@ -85,6 +85,7 @@ The build uses relative paths, so it also works under a sub-path like `bunnyland
 - `src/lib/names.ts`: the word lists for leaderboard names, shared with the server. Only add words to the end.
 - `src/lib/storage.ts`: everything saved on the device
 - `src/lib/worksheet.ts`: the questions on a printed sheet, shared by the app and the worksheet pages
+- `src/pages/offline.ts`: the service worker (`sw.js`, written by the build), which keeps the game on the device so it opens and plays with no internet. Pages come from the internet first and fall back to the saved copy; the leaderboard and the daily counts go to their server untouched.
 - `src/pages/worksheets.ts`: the static worksheet pages and the sitemap, written into `dist/` by a small plugin in `vite.config.ts`
 - `src/components/`: the screens (home, quiz, results, adventure, leaderboard, sticker book, worksheet) and the two bunnies (`Bunny.tsx`, `Rascal.tsx`)
 - `src/i18n/`: translations, one file per language, plus `pages.ts` for the worksheet pages (see below)
