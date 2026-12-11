@@ -78,3 +78,64 @@ export function CodeEntry({ initial = '', onPlay, onClose }: { initial?: string;
     </div>
   );
 }
+
+/** Shares the backup link (or copies it where sharing isn't offered). Shows the link too, to copy by hand. */
+export function BackupDialog({ link, onClose }: { link: string; onClose: () => void }) {
+  useT();
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    sounds.tap();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: t('backup.title'), url: link });
+        return;
+      }
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Cancelled, or no clipboard: the link is on screen to copy by hand.
+    }
+  }
+  return (
+    <div class="scrim">
+      <div class="dialog backup-dialog" role="dialog" aria-modal="true" aria-label={t('backup.title')}>
+        <h2>{t('backup.title')}</h2>
+        <p>{t('backup.body')}</p>
+        <input class="backup-link" readOnly value={link} aria-label={t('backup.title')} onFocus={(e) => e.currentTarget.select()} />
+        <div class="dialog-actions">
+          <button class="puffy" onClick={onClose}>
+            {t('code.close')}
+          </button>
+          <button class="puffy berry" onClick={share}>
+            {copied ? t('share.copied') : t('share.button')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Opened from a backup link: add that progress to this device? */
+export function RestoreDialog({ stickers, carrots, onYes, onNo }: { stickers: number; carrots: number; onYes: () => void; onNo: () => void }) {
+  useT();
+  return (
+    <div class="scrim">
+      <div class="dialog" role="alertdialog" aria-modal="true" aria-label={t('restore.title')}>
+        <h2>{t('restore.title')}</h2>
+        <p class="restore-what" aria-hidden="true">
+          📒 {stickers} · 🥕 {carrots}
+        </p>
+        <p>{t('restore.body')}</p>
+        <div class="dialog-actions">
+          <button class="puffy" onClick={onNo}>
+            {t('restore.no')}
+          </button>
+          <button class="puffy berry" onClick={onYes} autoFocus>
+            {t('restore.yes')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

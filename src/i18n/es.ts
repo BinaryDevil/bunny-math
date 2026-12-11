@@ -384,6 +384,12 @@ export const es: Messages = {
   'code.go': '¡A jugar!',
   'code.delete': 'Borrar',
   'code.close': 'Cerrar',
+  'backup.title': 'Guardar mi progreso',
+  'backup.body': 'Guarda este enlace. Ábrelo en cualquier dispositivo para recuperar pegatinas, estrellas y zanahorias.',
+  'restore.title': '¿Recuperar el progreso guardado?',
+  'restore.body': 'Se suma a lo que ya hay en este dispositivo, así que no se pierde nada.',
+  'restore.yes': 'Recuperarlo',
+  'restore.no': 'Ahora no',
 
   // Leaderboard
   'lb.title': 'Campeones de la Zanahoria',

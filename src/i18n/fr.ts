@@ -385,6 +385,12 @@ export const fr: Messages = {
   'code.go': 'Jouer !',
   'code.delete': 'Effacer',
   'code.close': 'Fermer',
+  'backup.title': 'Sauvegarder mes progrès',
+  'backup.body': 'Garde ce lien. Ouvre-le sur n’importe quel appareil pour retrouver autocollants, étoiles et carottes.',
+  'restore.title': 'Retrouver les progrès sauvegardés ?',
+  'restore.body': 'Ils s’ajoutent à ceux de cet appareil, donc rien n’est perdu.',
+  'restore.yes': 'Les retrouver',
+  'restore.no': 'Pas maintenant',
 
   // Leaderboard
   'lb.title': 'Les As de la Carotte',

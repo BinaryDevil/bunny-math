@@ -1,13 +1,22 @@
+import { useState } from 'preact/hooks';
 import { useT } from '../i18n';
+import { sounds } from '../lib/sound';
 import { STICKERS } from '../lib/storage';
+import { BackupDialog } from './Share';
 
-export function Stickers({ owned, onBack }: { owned: string[]; onBack: () => void }) {
+/** The sticker book. Its top bar also holds the backup link for all of the child's progress. */
+export function Stickers({ owned, backup, onBack }: { owned: string[]; backup: () => string; onBack: () => void }) {
   const t = useT();
+  const [saving, setSaving] = useState<string | null>(null);
   return (
     <section class="screen">
       <header class="topbar">
         <button class="puffy icon-btn" aria-label={t('book.back')} onClick={onBack}>
           ◀
+        </button>
+        <span class="spacer" />
+        <button class="puffy icon-btn" aria-label={t('backup.title')} onClick={() => { sounds.tap(); setSaving(backup()); }}>
+          💾
         </button>
       </header>
       <div class="book-body">
@@ -27,6 +36,7 @@ export function Stickers({ owned, onBack }: { owned: string[]; onBack: () => voi
           )}
         </div>
       </div>
+      {saving && <BackupDialog link={saving} onClose={() => setSaving(null)} />}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, tn, useT, type MessageKey } from '../i18n';
 import { bigParty, smallBurst } from '../lib/celebrate';
+import { useBack } from '../lib/back';
 import { MEADOWS } from '../lib/carrots';
 import { correctAnswer } from '../lib/generator';
 import type { Posted } from '../lib/leaderboard';
@@ -98,6 +99,19 @@ export function Adventure(props: Props) {
     } else sounds.wrong();
     props.onFinish(run).then(setPosted, () => setPosted(null));
   }, [run]);
+
+  // Back button or swipe back. Before the run and after it, back goes Home; during it, back asks
+  // "Stop?" and a second back stops. On a question, Ask answers back itself (it knows an answer
+  // already on screen), unless the stop dialog is open.
+  const s0 = run.stage;
+  const onQuestion = !intro && !isOver(run) && !banner && (s0.kind === 'meadow' || s0.kind === 'showdown');
+  useBack(() => {
+    if (intro || (isOver(run) && !banner)) props.onHome();
+    else if (quitting) {
+      stop(quitting.pending);
+      setQuitting(null);
+    } else setQuitting({ pending: null });
+  }, !onQuestion || !!quitting);
 
   if (intro) return <Intro {...props} run={run} onGo={() => { sounds.tap(); setIntro(false); }} />;
   if (isOver(run) && !banner) return <End {...props} best={start.best} jar={start.jar + run.carrots} run={run} posted={posted} />;
@@ -210,6 +224,7 @@ function Ask({ run, onAnswer, onTreat, onQuit }: { run: Run; onAnswer: (o: Outco
   const usesPad = q.kind === 'type' || q.kind === 'story' || q.kind === 'missing';
   const s = run.stage;
   const n = s.kind === 'meadow' ? s.idx : s.kind === 'showdown' ? s.idx : 0;
+  useBack(() => (explaining ? closeHelp() : onQuit(done?.outcome ?? null)));
 
   function submit(given: Answer) {
     if (status !== 'ask') return;

@@ -2,7 +2,7 @@
 
 Cute maths practice for kids around 4 to 9: adding and taking away, or all four operations. Play it at **[bunnyland.app](https://bunnyland.app)**, the home of the Bunny games.
 
-There are no accounts. Progress is saved on the device. Only two things ever go to a server: the optional carrot leaderboard, under a made-up name, and a daily count of rounds finished and sheets printed, with nothing about who or which device (see [worker/README.md](worker/README.md#usage-counts)).
+There are no accounts. Progress is saved on the device, and the 💾 button in the sticker book gives a backup link that brings it back on another device or after the browser cleared it (the progress rides in the link itself, after the #, so it never reaches a server). Only two things ever go to a server: the optional carrot leaderboard, under a made-up name, and a daily count of rounds finished and sheets printed, with nothing about who or which device (see [worker/README.md](worker/README.md#usage-counts)).
 
 ## What's in it
 
@@ -83,7 +83,9 @@ The build uses relative paths, so it also works under a sub-path like `bunnyland
 - `src/lib/leaderboard.ts`: talks to the leaderboard server, with an offline queue
 - `src/lib/usage.ts`: the daily count of rounds and prints
 - `src/lib/names.ts`: the word lists for leaderboard names, shared with the server. Only add words to the end.
-- `src/lib/storage.ts`: everything saved on the device
+- `src/lib/storage.ts`: everything saved on the device. Once there is progress, it asks the browser to keep it (`keepSaved`)
+- `src/lib/backup.ts`: the backup link for progress (`#restore=…`); opening one adds its progress to the device's
+- `src/lib/back.ts`: the back button (and swipe back) inside the app: it stays in the app, and in a quiz or Adventure asks "Stop?" first
 - `src/lib/worksheet.ts`: the questions on a printed sheet, shared by the app and the worksheet pages
 - `src/pages/worksheets.ts`: the static worksheet pages and the sitemap, written into `dist/` by a small plugin in `vite.config.ts`
 - `src/components/`: the screens (home, quiz, results, adventure, leaderboard, sticker book, worksheet) and the two bunnies (`Bunny.tsx`, `Rascal.tsx`)

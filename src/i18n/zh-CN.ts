@@ -384,6 +384,12 @@ export const zhCN: Messages = {
   'code.go': '开始玩！',
   'code.delete': '删除',
   'code.close': '关闭',
+  'backup.title': '保存我的进度',
+  'backup.body': '请保存这个链接。在任何设备上打开它，就能找回贴纸、星星和胡萝卜。',
+  'restore.title': '找回保存的进度？',
+  'restore.body': '会加到这台设备已有的进度上，这里的进度不会丢失。',
+  'restore.yes': '找回进度',
+  'restore.no': '先不要',
 
   // 排行榜
   'lb.title': '胡萝卜冠军榜',
