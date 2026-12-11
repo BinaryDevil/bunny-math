@@ -4,13 +4,13 @@ export type Op = '+' | '-' | '×' | '÷';
 export type Mode = 'plus' | 'all';
 
 /**
- * The levels Adventure (and so the leaderboard) knows. "Plus" shows 31–33 (up to 20, 100 and 1000);
+ * The levels Adventure (and so the leaderboard) knows. "Plus" shows 21 and 31–33 (up to 10, 20, 100 and 1000);
  * 1–6 are its older, narrower levels, kept for share codes and worksheet pages. "All four" is 11–14.
  */
-export type AdventureLevelId = 1 | 2 | 3 | 4 | 5 | 6 | 11 | 12 | 13 | 14 | 31 | 32 | 33;
+export type AdventureLevelId = 1 | 2 | 3 | 4 | 5 | 6 | 11 | 12 | 13 | 14 | 21 | 31 | 32 | 33;
 
-/** 21 is the youngest's level ("up to 10"), first in the "plus" mode, and 22 an older one after it. They have no Adventure. */
-export type LevelId = AdventureLevelId | 21 | 22;
+/** 21 is the youngest's level ("up to 10"), first in the "plus" mode. 22 is an older one, now part of 31, with no Adventure. */
+export type LevelId = AdventureLevelId | 22;
 
 /** What a question practices. Used for the "how you did" summary. */
 export type Skill = 'add20' | 'sub20' | 'add' | 'sub' | 'carry' | 'borrow' | 'times' | 'divide';

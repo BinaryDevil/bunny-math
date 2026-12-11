@@ -217,12 +217,12 @@ describe('"+ −" has four levels, the youngest\'s first', () => {
     expect(root.querySelector('.story, .choices, .sign')).toBeNull();
   });
 
-  it('the youngest\'s level is not in Adventure, which starts from up to 20 instead, and the saved level is kept', () => {
+  it('the youngest\'s level is in Adventure too, so turning Adventure on keeps a six-year-old at up to 10', () => {
     localStorage.setItem(KEY, JSON.stringify({ mode: 'plus', levelFor: { plus: 21, all: 11 }, adventure: true }));
     setBrowser(['en']);
     mount();
-    expect(examples()).toEqual(['8 + 5', '46 + 37', '503 − 167']);
-    expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('8 + 5');
+    expect(examples()).toEqual(['3 + 4', '8 + 5', '46 + 37', '503 − 167']);
+    expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('3 + 4');
     click(root.querySelector('.adv-switch'));
     expect(examples()[0]).toBe('3 + 4');
     expect(root.querySelector('.level[aria-checked="true"] .lv-eg')!.textContent).toBe('3 + 4');
