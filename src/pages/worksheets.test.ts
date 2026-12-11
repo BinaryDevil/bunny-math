@@ -4,7 +4,7 @@ import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, WINTER_DAYS, WINTER_LANGS, WINTER_PLAN, WINTER_SLUG, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
@@ -34,7 +34,7 @@ describe('page translations', () => {
 
 describe('worksheet pages', () => {
   it('makes an index, one page per level, the times table chart and one page per times table, in every language', () => {
-    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2 + TABLES.length + GRADES.length));
+    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2 + TABLES.length + GRADES.length) + WINTER_LANGS.length);
     for (const n of TABLES) expect(byPath.has(`ja/worksheets/${tableSlug(n)}/index.html`), `${n}`).toBe(true);
     for (const n of TABLES) expect([...Object.values(SLUGS), GRID_SLUG]).not.toContain(tableSlug(n));
     expect(byPath.has(`zh-tw/worksheets/${GRID_SLUG}/index.html`)).toBe(true);
@@ -55,7 +55,7 @@ describe('worksheet pages', () => {
   });
 
   it('prints 20 questions and 20 answers', () => {
-    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html') && !p.path.includes(GRID_SLUG) && !/grade-\d/.test(p.path))) {
+    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html') && !p.path.includes(GRID_SLUG) && !/grade-\d/.test(p.path) && !p.path.includes(WINTER_SLUG))) {
       const d = doc(path);
       expect(d.querySelectorAll('.ws-q'), path).toHaveLength(QUESTIONS);
       expect(d.querySelectorAll('.ws-key li'), path).toHaveLength(QUESTIONS);
@@ -70,7 +70,7 @@ describe('worksheet pages', () => {
       expect(d.title, path).not.toMatch(/\{|⁠/);
       expect(d.querySelector('meta[name=description]')?.getAttribute('content'), path).not.toMatch(/\{|⁠/);
       expect(d.querySelector('link[rel=canonical]')?.getAttribute('href')).toBe(`${SITE}/${dir}`);
-      expect(d.querySelectorAll('link[rel=alternate][hreflang]')).toHaveLength(LANGS.length + 1);
+      expect(d.querySelectorAll('link[rel=alternate][hreflang]'), path).toHaveLength(path.includes(WINTER_SLUG) ? 1 : LANGS.length + 1);
       expect(d.querySelectorAll('h1'), path).toHaveLength(1);
       for (const s of d.querySelectorAll('script[type="application/ld+json"]')) expect(() => JSON.parse(s.textContent!)).not.toThrow();
     }
@@ -211,6 +211,39 @@ describe('worksheet pages', () => {
     expect(gradeSheets('zh-TW', 2)).toContain(13);
     expect(gradeSheets('en', 2)).not.toContain(13);
     expect(gradeSheets('en', 3)).toContain(13);
+  });
+
+  it('gives Taiwan a winter break pack: 15 days per grade, each with its answers, printed one grade at a time', () => {
+    const path = `zh-tw/worksheets/${WINTER_SLUG}/index.html`;
+    const d = doc(path);
+    expect(d.documentElement.lang).toBe('zh-TW');
+    expect(d.title).toContain('寒假數學練習題');
+    // Only in Traditional Chinese, so it names no translations.
+    expect([...d.querySelectorAll('link[rel=alternate][hreflang]')].map((l) => l.getAttribute('hreflang'))).toEqual(['zh-TW']);
+    expect(d.querySelector('.langs a[hreflang=en]')!.getAttribute('href')).toBe('../../../worksheets/');
+    expect(pages.filter((p) => p.path.endsWith(`/${WINTER_SLUG}/index.html`)).map((p) => p.path)).toEqual([path]);
+    const packs = [...d.querySelectorAll('.wb-grade')];
+    expect(packs.map((g) => g.getAttribute('data-g'))).toEqual(GRADES.map((n) => `g${n}`));
+    for (const [i, g] of packs.entries()) {
+      const grade = GRADES[i];
+      expect(WINTER_PLAN[grade]).toHaveLength(WINTER_DAYS);
+      expect(g.querySelectorAll('.ws-page'), `grade ${grade}`).toHaveLength(WINTER_DAYS);
+      expect(g.querySelectorAll('.ws-key'), `grade ${grade}`).toHaveLength(WINTER_DAYS);
+      expect(g.querySelector('button')!.getAttribute('onclick')).toBe(`wbPrint('g${grade}')`);
+      for (const [day, sheet] of [...g.querySelectorAll('.ws-page')].entries()) {
+        expect(sheet.querySelector('.ws-sub')!.textContent!.replace(/⁠/g, '')).toMatch(new RegExp(`^第${day + 1}天 · `));
+        if (WINTER_PLAN[grade][day] === 'grid') expect(sheet.querySelectorAll('.ws-chart td.blank').length).toBeGreaterThan(20);
+        else expect(sheet.querySelectorAll('.ws-q')).toHaveLength(QUESTIONS);
+      }
+      // Every day has different sums.
+      const sums = [...g.querySelectorAll('.ws-page')].map((s) => s.querySelector('.ws-grid, .ws-chart')!.textContent);
+      expect(new Set(sums).size).toBe(WINTER_DAYS);
+    }
+    expect(d.querySelectorAll('h1')).toHaveLength(1);
+    // Linked from Taiwan's index and grade pages, and from no other language.
+    for (const from of ['zh-tw/worksheets/index.html', `zh-tw/worksheets/${gradeSlug(2)}/index.html`])
+      expect(doc(from).querySelector('.wb-link a')!.getAttribute('href'), from).toMatch(new RegExp(`zh-tw/worksheets/${WINTER_SLUG}/$`));
+    expect(doc('zh-cn/worksheets/index.html').querySelector('.wb-link')).toBeNull();
   });
 
   it('shows the same questions on every build', () => {
