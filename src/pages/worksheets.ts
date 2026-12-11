@@ -245,7 +245,9 @@ body.page { height: auto; user-select: text; -webkit-user-select: text; touch-ac
 .ws-chart th { background: #FDE4EC; }
 .ws-chart th.corner { background: #D9668A; color: #fff; }
 .ws-answers .ws-chart td { color: #B0456A; }
+.tt-note { font-size: 16px; text-align: center; opacity: 0.8; margin: 4px auto 8px; max-width: 60ch; }
 .tt-tip { font-size: 17px; margin: 0 0 10px; }
+.tt-all { font-size: 18px; font-weight: 700; margin-top: 16px; }
 .tt-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 16px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ws-how { text-align: center; font-size: 16px; color: #555; margin-top: 14px; }
 @media (max-width: 520px) { .ws-chart { font-size: 16px; } .ws-chart :is(th, td) { width: 2em; height: 2em; } }
@@ -418,16 +420,16 @@ function tablePage(lang: Lang, n: Table, css: string[]): Page {
 <nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(name)}</nav>
 <h1>${esc(h1)}</h1>
 <p class="lead">${esc(desc)}</p>
-<p class="lead">${px('page.tt.intro', { n })}</p>
 <div class="page-actions"><button class="puffy berry" type="button" onclick="print()">${px('page.print')}</button><a class="puffy" href="${play}">${px('page.play')}</a></div>
 </div>
 ${tableSheetHtml(n)}
 <section class="no-print">
+<p class="tt-note">${px('page.tt.intro')}</p>
 <h2>${px('page.tt.list', { n })}</h2>
 <p class="tt-tip">${px('page.tt.tip', { n, steps })}</p>
 <ol class="tt-list">${Array.from({ length: 10 }, (_, i) => `<li>${n} × ${i + 1} = ${n * (i + 1)}</li>`).join('')}</ol>
-<h2>${px('page.more')}</h2>
-${levelCards(lang, root, id)}
+${tableCards(lang, root, id)}
+<p class="tt-all"><a href="${root}${dirOf(lang)}">${px('page.all')} →</a></p>
 </section>`;
   const data = [
     {
