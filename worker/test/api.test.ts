@@ -164,7 +164,7 @@ describe('POST /runs', () => {
 
   it('accepts every valid level up to its maximum', async () => {
     let total = 0;
-    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 31, 32, 33] as const) {
+    for (const level of [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 21, 31, 32, 33] as const) {
       total += maxRunCarrots(level);
       const res = await postRun(p, maxRunCarrots(level), { level });
       expect(res.status).toBe(200);
@@ -180,6 +180,7 @@ describe('POST /runs', () => {
       { ...good, carrots: 2.5 },
       { ...good, carrots: '10' },
       { ...good, level: 7 },
+      { ...good, level: 22 },
       { ...good, level: '3' },
       { ...good, level: undefined },
       { ...good, runId: 'not-a-uuid' },

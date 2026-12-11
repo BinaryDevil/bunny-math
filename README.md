@@ -8,7 +8,7 @@ There are no accounts. Progress is saved on the device. Only two things ever go 
 
 **Practice**
 - Two modes, picked on the first visit and switchable from the home screen:
-  - **Add & take away**, 4 levels, one per number range: up to 10 for the youngest (only plain one-digit "a + b = ?" and "a − b = ?"; no Adventure), up to 20, up to 100 and up to 1000. Each of the last three mixes the older, narrower levels (past 10 and within 20; no carrying, carrying/borrowing and two-digit sums; three-digit sums with one carry, then with lots of carrying), and a quiz goes from the easiest of them to the hardest. The older levels are kept for share codes and worksheet pages.
+  - **Add & take away**, 4 levels, one per number range: up to 10 for the youngest (only plain one-digit "a + b = ?" and "a − b = ?", and its Adventure stays up to 10 too), up to 20, up to 100 and up to 1000. Each of the last three mixes the older, narrower levels (past 10 and within 20; no carrying, carrying/borrowing and two-digit sums; three-digit sums with one carry, then with lots of carrying), and a quiz goes from the easiest of them to the hardest. The older levels are kept for share codes and worksheet pages.
   - **All four**, 4 levels: tables of 2, 5 and 10; tables up to 5; tables up to 10; two-digit × and ÷ by one digit. Two thirds of the questions are × or ÷.
 - 5 question types: type the answer, pick the answer, missing number, compare (< = >), picture stories. The youngest's level only asks "type the answer".
 - Missed questions come back at the end; results show stars, skills, and a sticker reward
@@ -23,7 +23,7 @@ There are no accounts. Progress is saved on the device. Only two things ever go 
 - Made by `npm run build`, together with `sitemap.xml`. Page addresses (`SLUGS`, `tableSlug` and `gradeSlug` in `src/pages/worksheets.ts`) must never change, because search results link to them.
 
 **Adventure** (meet Rascal, Bunny's mischievous twin)
-- Every level except the youngest's (with Adventure on, Home doesn't list it). In "+ −", meadow 3 and the showdowns get harder within the level's own number range.
+- Every level. In "+ −", meadow 3 and the showdowns get harder within the level's own number range, so Up to 10 never adds past 10 (its harder meadows use its toughest sums, like 9 + 1 and 10 − 7, and it keeps to plain "a + b = ?" questions).
 - Cross 3 meadows of questions with 3 hearts, then beat Rascal in a showdown at the end of each one
 - Right answers win carrots: harder levels and harder sums pay more
 - New things unlock one run at a time: treats at rest stops (lucky clover, carrot cake, magnifier), then a Sunny or Tricky path, then a tougher Rascal after 3 wins

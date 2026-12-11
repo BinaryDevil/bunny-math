@@ -158,12 +158,12 @@ describe('levels 21–22: one-digit sums for the youngest, first in "+ −"', ()
       ...makeSheets(level, 20, 3, seed).flat(),
     ]);
 
-  it('21 is the first level of "+ −", 22 is part of 31, they are in no other mode, and have no Adventure', () => {
+  it('21 is the first level of "+ −", 22 is part of 31, they are in no other mode, and only 22 has no Adventure', () => {
     expect(Object.keys(MODES)).toEqual(['plus', 'all']);
     expect(levelsFor('plus').map((l) => l.id)).toEqual([21, 31, 32, 33]);
     expect(levelsFor('all').map((l) => l.id)).toEqual([11, 12, 13, 14]);
-    expect(YOUNG.map(hasAdventure)).toEqual([false, false]);
-    expect(LEVELS.filter((l) => !YOUNG.includes(l.id as 21)).every((l) => hasAdventure(l.id))).toBe(true);
+    expect(YOUNG.map(hasAdventure)).toEqual([true, false]);
+    expect(LEVELS.filter((l) => l.id !== 22).every((l) => hasAdventure(l.id))).toBe(true);
     expect([nextLevel(21), nextLevel(22), shownLevel(22)]).toEqual([31, 31, 31]);
     // An unknown level still falls back to level 1, as before.
     expect(levelOf(99 as 1).id).toBe(1);
@@ -339,6 +339,7 @@ describe('"+ −" has four levels, one per number range, each mixing older level
   });
 
   it('Adventure steps up within the level\'s own range, and older levels keep their old steps', () => {
+    expect([stepUp(21, 21), stepUp(21, 22)]).toEqual([null, null]);
     expect([stepUp(31, 31), stepUp(31, 1)]).toEqual([1, null]);
     expect([stepUp(32, 32), stepUp(32, 4)]).toEqual([4, null]);
     expect([stepUp(33, 33), stepUp(33, 6)]).toEqual([6, null]);
