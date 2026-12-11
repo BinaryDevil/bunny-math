@@ -92,12 +92,12 @@ export const gradeSheets = (lang: Lang, n: Grade): PageId[] => GRADE_SHEETS[EARL
 const GRADE_EXAMPLE: Record<Grade, string> = { 1: '8 + 5', 2: '46 + 37 · 5 × 3', 3: '325 + 148 · 23 × 4' };
 
 /** A level's page, the times table chart's, a single table's, a grade's, or Taiwan's winter break pack. */
-type PageId = LevelId | 'grid' | TableId | GradeId | 'winter' | 'teachers';
+type PageId = LevelId | 'grid' | TableId | GradeId | 'winter' | 'teachers' | 'guide';
 
 export type Page = { path: string; html: string };
 
 const slugOf = (id: PageId) =>
-  id === 'grid' ? GRID_SLUG : id === 'winter' ? WINTER_SLUG : id === 'teachers' ? TEACHERS_SLUG : isTable(id) ? tableSlug(tableOf(id)) : isGrade(id) ? gradeSlug(gradeOf(id)) : SLUGS[id]!;
+  id === 'grid' ? GRID_SLUG : id === 'winter' ? WINTER_SLUG : id === 'teachers' ? TEACHERS_SLUG : id === 'guide' ? GUIDE_SLUG : isTable(id) ? tableSlug(tableOf(id)) : isGrade(id) ? gradeSlug(gradeOf(id)) : SLUGS[id]!;
 
 /** The levels with a page, in the app's order. */
 export const PAGE_LEVELS = LEVELS.filter((l) => SLUGS[l.id] !== undefined);
@@ -232,7 +232,7 @@ function sheetCard(lang: Lang, root: string, id: PageId): string {
     const n = tableOf(id);
     return `<li><a href="${href}"><b>${px('page.tt', { n })}</b><span>${n} × 1 … ${n} × 10</span></a></li>`;
   }
-  if (isGrade(id) || id === 'winter' || id === 'teachers') throw new Error('not a single sheet');
+  if (isGrade(id) || id === 'winter' || id === 'teachers' || id === 'guide') throw new Error('not a single sheet');
   const l = LEVELS.find((x) => x.id === id)!;
   return `<li><a href="${href}"><b>${esc(topic(id))}</b><span>${tx(`level.${id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>`;
 }
@@ -500,6 +500,7 @@ ${tableSheetHtml(n)}
 <h2>${px('page.tt.list', { n })}</h2>
 <p class="tt-tip">${px('page.tt.tip', { n, steps })}</p>
 <ol class="tt-list">${Array.from({ length: 10 }, (_, i) => `<li>${n} × ${i + 1} = ${n * (i + 1)}</li>`).join('')}</ol>
+${guideLink(lang, root)}
 ${tableCards(lang, root, id)}
 ${allLink(lang, root)}
 </section>`;
@@ -779,6 +780,54 @@ ${allLink(lang, root)}
   return { path: `${dir}index.html`, html: shell({ lang, level: 'teachers', title: p('page.t.title'), description: p('page.t.desc'), body, css, data }) };
 }
 
+export const GUIDE_SLUG = 'learn-times-tables';
+
+/** The one-line link to the parents' guide, on the index and every times table page. */
+const guideLink = (lang: Lang, root: string) => `<p class="t-link"><a href="${root}${dirOf(lang, 'guide')}">${px('page.g.link')} →</a></p>`;
+
+/** A short guide for parents on learning the times tables, leading into the table pages. */
+function guidePage(lang: Lang, css: string[]): Page {
+  const dir = dirOf(lang, 'guide');
+  const root = '../'.repeat(dir.split('/').length - 1);
+  const indexUrl = `${SITE}/${dirOf(lang)}`;
+  const parts = ([1, 2, 3, 4, 5] as const)
+    .map((i) => `<h2>${px(`page.g.${i}.h` as PageKey)}</h2>\n<p class="lead">${px(`page.g.${i}` as PageKey)}</p>`)
+    .join('\n');
+  const body = `<nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${px('page.g.h1')}</nav>
+<article>
+<h1>${px('page.g.h1')}</h1>
+<p class="lead">${px('page.g.lead')}</p>
+${parts}
+</article>
+<div class="page-actions"><a class="puffy berry" href="${root}">${px('page.home')}</a></div>
+<section>
+${tableCards(lang, root)}
+<p class="tt-all"><a href="${root}${dirOf(lang, 'grid')}">${px('page.grid')} →</a></p>
+${allLink(lang, root)}
+</section>`;
+  const data = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: plain(p('page.g.h1')),
+      description: plain(p('page.g.desc')),
+      audience: { '@type': 'Audience', audienceType: 'parents' },
+      inLanguage: lang,
+      url: `${SITE}/${dir}`,
+      publisher: { '@type': 'Organization', name: 'Bunny Math', url: `${SITE}/` },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: plain(p('page.all')), item: indexUrl },
+        { '@type': 'ListItem', position: 2, name: plain(p('page.g.h1')), item: `${SITE}/${dir}` },
+      ],
+    },
+  ];
+  return { path: `${dir}index.html`, html: shell({ lang, level: 'guide', title: p('page.g.title'), description: p('page.g.desc'), body, css, data }) };
+}
+
 function indexPage(lang: Lang, css: string[]): Page {
   const dir = dirOf(lang);
   const root = '../'.repeat(dir.split('/').length - 1);
@@ -787,6 +836,7 @@ function indexPage(lang: Lang, css: string[]): Page {
 ${winterLink(lang, root)}
 ${levelCards(lang, root)}
 <p class="fresh">${px('page.fresh')}</p>
+${guideLink(lang, root)}
 ${teachersLink(lang, root)}`;
   const data = [
     {
@@ -818,6 +868,7 @@ export function worksheetPages(css: string[]): Page[] {
         ...GRADES.map((n) => gradePage(id, n, css)),
         ...(WINTER_LANGS.includes(id) ? [winterPage(id, css)] : []),
         teachersPage(id, css),
+        guidePage(id, css),
       ];
     });
   } finally {
@@ -827,7 +878,7 @@ export function worksheetPages(css: string[]): Page[] {
 
 /** sitemap.xml: the app's home page and every worksheet page, each with its translations. */
 export function sitemap(): string {
-  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid', ...TABLES.map(tableId), ...GRADES.map(gradeId), 'teachers'];
+  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid', ...TABLES.map(tableId), ...GRADES.map(gradeId), 'teachers', 'guide'];
   const urls = levels.flatMap((level) =>
     LANGS.map((l) => {
       const alts = LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.id}" href="${SITE}/${dirOf(a.id, level)}"/>`).join('\n');
