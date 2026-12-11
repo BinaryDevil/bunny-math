@@ -4,13 +4,15 @@ import { getLang, LANGS } from '../i18n';
 import { PAGE_MESSAGES } from '../i18n/pages';
 import { decodeCode } from '../lib/codes';
 import { LEVELS } from '../lib/generator';
-import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, tableLevel, tableQuestions, tableSlug, worksheetPages } from './worksheets';
+import { GRID_SIZE, GRID_SLUG, gridBlanks, PAGE_LEVELS, QUESTIONS, SITE, sitemap, SLUGS, TABLES, GRADES, gradeSheets, gradeSlug, tableLevel, tableQuestions, tableSlug, worksheetPages } from './worksheets';
 
 const CSS = ['assets/index-abc.css'];
 const pages = worksheetPages(CSS);
 const byPath = new Map(pages.map((p) => [p.path, p.html]));
 // happy-dom would try to fetch the stylesheet, so it is renamed before parsing.
 const doc = (path: string) => new DOMParser().parseFromString(byPath.get(path)!.replace(/rel="stylesheet"/g, 'rel="css"'), 'text/html');
+
+const hrefsOf = (path: string) => [...doc(path).querySelectorAll('.lv-list a')].map((a) => a.getAttribute('href')!);
 
 const placeholders = (msg: string) => [...new Set([...msg.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 
@@ -32,7 +34,7 @@ describe('page translations', () => {
 
 describe('worksheet pages', () => {
   it('makes an index, one page per level, the times table chart and one page per times table, in every language', () => {
-    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2 + TABLES.length));
+    expect(pages).toHaveLength(LANGS.length * (PAGE_LEVELS.length + 2 + TABLES.length + GRADES.length));
     for (const n of TABLES) expect(byPath.has(`ja/worksheets/${tableSlug(n)}/index.html`), `${n}`).toBe(true);
     for (const n of TABLES) expect([...Object.values(SLUGS), GRID_SLUG]).not.toContain(tableSlug(n));
     expect(byPath.has(`zh-tw/worksheets/${GRID_SLUG}/index.html`)).toBe(true);
@@ -53,7 +55,7 @@ describe('worksheet pages', () => {
   });
 
   it('prints 20 questions and 20 answers', () => {
-    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html') && !p.path.includes(GRID_SLUG))) {
+    for (const { path } of pages.filter((p) => !p.path.endsWith('worksheets/index.html') && !p.path.includes(GRID_SLUG) && !/grade-\d/.test(p.path))) {
       const d = doc(path);
       expect(d.querySelectorAll('.ws-q'), path).toHaveLength(QUESTIONS);
       expect(d.querySelectorAll('.ws-key li'), path).toHaveLength(QUESTIONS);
@@ -179,6 +181,24 @@ describe('worksheet pages', () => {
     const own = hrefs(`de/worksheets/${tableSlug(4)}/index.html`);
     expect(own.filter((h) => h.includes(tableSlug(4)))).toHaveLength(0);
     expect(own).toContain(`../../../de/worksheets/${tableSlug(5)}/`);
+  });
+
+  it('gives each grade a page that links to its sheets, easiest first, and to the other grades', () => {
+    for (const n of GRADES) {
+      const d = doc(`zh-tw/worksheets/${gradeSlug(n)}/index.html`);
+      const first = [...d.querySelector('main .lv-list')!.querySelectorAll('a')].map((a) => a.getAttribute('href')!);
+      expect(first).toHaveLength(gradeSheets('zh-TW', n).length);
+      for (const h of first) expect(byPath.has(new URL(h, `https://x.test/zh-tw/worksheets/${gradeSlug(n)}/`).pathname.slice(1) + 'index.html'), h).toBe(true);
+      const all = [...d.querySelectorAll('.lv-list a')].map((a) => a.getAttribute('href')!);
+      for (const m of GRADES) expect(all.some((h) => h.endsWith(`/${gradeSlug(m)}/`)), `${n} → ${m}`).toBe(m !== n);
+    }
+    expect(doc(`zh-tw/worksheets/${gradeSlug(1)}/index.html`).title).toBe('國小一年級數學練習題 – 免費下載列印，附答案');
+    expect(doc(`de/worksheets/${gradeSlug(3)}/index.html`).querySelector('h1')!.textContent).toBe('Mathe-Arbeitsblätter 3. Klasse');
+    expect(hrefsOf('worksheets/index.html')).toContain(`../worksheets/${gradeSlug(2)}/`);
+    // Taiwan learns the whole times table in grade 2; the US mostly in grade 3.
+    expect(gradeSheets('zh-TW', 2)).toContain(13);
+    expect(gradeSheets('en', 2)).not.toContain(13);
+    expect(gradeSheets('en', 3)).toContain(13);
   });
 
   it('shows the same questions on every build', () => {

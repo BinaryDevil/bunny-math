@@ -8,6 +8,7 @@
  *   /zh-cn/worksheets/…                   the same in another language
  *   /worksheets/times-table-fill-in/      a 1–9 times table chart with boxes to fill in
  *   /worksheets/7-times-table/            one times table, 2 to 10
+ *   /worksheets/grade-2/                  the sheets that fit one school grade, 1 to 3
  *
  * Each sheet uses a fixed seed, so a page shows the same questions on every build.
  * The page's words are in src/i18n/pages.ts, the sheet's in the app's own messages, and the
@@ -58,12 +59,44 @@ const tableOf = (id: TableId) => Number(id.slice(1)) as Table;
 /** A table's address. Never rename it: other sites and search results link to it. */
 export const tableSlug = (n: Table) => `${n}-times-table`;
 
-/** A level's page, the times table chart's, or a single table's. */
-type PageId = LevelId | 'grid' | TableId;
+/** School grades with a page listing the sheets that fit them. */
+export const GRADES = [1, 2, 3] as const;
+export type Grade = (typeof GRADES)[number];
+type GradeId = `g${Grade}`;
+const gradeId = (n: Grade): GradeId => `g${n}`;
+const isGrade = (id: PageId): id is GradeId => typeof id === 'string' && id.startsWith('g') && id !== 'grid';
+const gradeOf = (id: GradeId) => Number(id.slice(1)) as Grade;
+/** A grade's address. Never rename it either. */
+export const gradeSlug = (n: Grade) => `grade-${n}`;
+
+/**
+ * The sheets on each grade's page, easiest first. Taiwan, China, Japan, Korea and Germany teach all
+ * the times tables in grade 2; the US, UK, France, Spain and Brazil mostly in grade 3. Each grade
+ * page also says to try the grade above or below, since schools differ.
+ */
+const EARLY_TABLES: Lang[] = ['zh-CN', 'zh-TW', 'ja', 'ko', 'de'];
+const GRADE_SHEETS: Record<'early' | 'late', Record<Grade, PageId[]>> = {
+  early: {
+    1: [21, 22, 1, 2],
+    2: [3, 4, 11, 'x2', 'x5', 'x10', 12, 'x3', 'x4', 13, 'x6', 'x7', 'x8', 'x9', 'grid'],
+    3: [5, 6, 'grid', 13, 14],
+  },
+  late: {
+    1: [21, 22, 1, 2],
+    2: [2, 3, 4, 11, 'x2', 'x5', 'x10', 12, 'x3', 'x4'],
+    3: [5, 6, 13, 'grid', 'x6', 'x7', 'x8', 'x9', 14],
+  },
+};
+export const gradeSheets = (lang: Lang, n: Grade): PageId[] => GRADE_SHEETS[EARLY_TABLES.includes(lang) ? 'early' : 'late'][n];
+const GRADE_EXAMPLE: Record<Grade, string> = { 1: '8 + 5', 2: '46 + 37 · 5 × 3', 3: '325 + 148 · 23 × 4' };
+
+/** A level's page, the times table chart's, a single table's, or a grade's. */
+type PageId = LevelId | 'grid' | TableId | GradeId;
 
 export type Page = { path: string; html: string };
 
-const slugOf = (id: PageId) => (id === 'grid' ? GRID_SLUG : isTable(id) ? tableSlug(tableOf(id)) : SLUGS[id]!);
+const slugOf = (id: PageId) =>
+  id === 'grid' ? GRID_SLUG : isTable(id) ? tableSlug(tableOf(id)) : isGrade(id) ? gradeSlug(gradeOf(id)) : SLUGS[id]!;
 
 /** The levels with a page, in the app's order. */
 export const PAGE_LEVELS = LEVELS.filter((l) => SLUGS[l.id] !== undefined);
@@ -159,22 +192,42 @@ const GRID_AFTER: LevelId = 13;
 /** Cards linking to each level's page (and the times table chart), grouped by mode. */
 function levelCards(lang: Lang, root: string, skip?: PageId): string {
   const modes: Mode[] = ['plus', 'all'];
-  const gridCard = `<li><a href="${root}${dirOf(lang, 'grid')}"><b>${px('page.grid')}</b><span>${px('page.grid.tag')} · 7 × 8</span></a></li>`;
   return modes
     .map((mode) => {
       const items = PAGE_LEVELS.filter((l) => l.mode === mode && l.id !== skip)
-        .map((l) => `<li><a href="${root}${dirOf(lang, l.id)}"><b>${esc(topic(l.id))}</b><span>${tx(`level.${l.id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>${l.id === GRID_AFTER && skip !== 'grid' ? gridCard : ''}`)
+        .map((l) => sheetCard(lang, root, l.id) + (l.id === GRID_AFTER && skip !== 'grid' ? sheetCard(lang, root, 'grid') : ''))
         .join('');
       return `<h2>${tx(`mode.${mode}.name` as MessageKey)}</h2><ul class="lv-list">${items}</ul>`;
     })
-    .concat(tableCards(lang, root, skip))
+    .concat(tableCards(lang, root, skip), gradeCards(lang, root, skip))
     .join('\n');
+}
+
+/** Cards linking to each grade's page. */
+function gradeCards(lang: Lang, root: string, skip?: PageId): string {
+  const items = GRADES.filter((n) => gradeId(n) !== skip)
+    .map((n) => `<li><a href="${root}${dirOf(lang, gradeId(n))}"><b>${px('page.gr.h1', { grade: p(`page.gr.${n}` as PageKey) })}</b><span>${GRADE_EXAMPLE[n]}</span></a></li>`)
+    .join('');
+  return `<h2>${px('page.gr.h2')}</h2><ul class="lv-list">${items}</ul>`;
+}
+
+/** One card for any sheet's page. */
+function sheetCard(lang: Lang, root: string, id: PageId): string {
+  const href = `${root}${dirOf(lang, id)}`;
+  if (id === 'grid') return `<li><a href="${href}"><b>${px('page.grid')}</b><span>${px('page.grid.tag')} · 7 × 8</span></a></li>`;
+  if (isTable(id)) {
+    const n = tableOf(id);
+    return `<li><a href="${href}"><b>${px('page.tt', { n })}</b><span>${n} × 1 … ${n} × 10</span></a></li>`;
+  }
+  if (isGrade(id)) throw new Error('a grade is not a sheet');
+  const l = LEVELS.find((x) => x.id === id)!;
+  return `<li><a href="${href}"><b>${esc(topic(id))}</b><span>${tx(`level.${id}.name` as MessageKey)} · ${esc(l.example)}</span></a></li>`;
 }
 
 /** Cards linking to each single times table's page. */
 function tableCards(lang: Lang, root: string, skip?: PageId): string {
   const items = TABLES.filter((n) => tableId(n) !== skip)
-    .map((n) => `<li><a href="${root}${dirOf(lang, tableId(n))}"><b>${px('page.tt', { n })}</b><span>${n} × 1 … ${n} × 10</span></a></li>`)
+    .map((n) => sheetCard(lang, root, tableId(n)))
     .join('');
   return `<h2>${px('page.tt.h2')}</h2><ul class="lv-list">${items}</ul>`;
 }
@@ -457,6 +510,37 @@ ${levelCards(lang, root, id)}
   return { path: `${dir}index.html`, html: shell({ lang, level: id, title, description, body, css, data }) };
 }
 
+/** One school grade: the sheets that fit it, easiest first. */
+function gradePage(lang: Lang, n: Grade, css: string[]): Page {
+  const id = gradeId(n);
+  const dir = dirOf(lang, id);
+  const root = '../'.repeat(dir.split('/').length - 1);
+  const grade = p(`page.gr.${n}` as PageKey);
+  const h1 = p('page.gr.h1', { grade });
+  const desc = p(`page.gr.${n}.desc` as PageKey);
+  const body = `<nav class="crumbs"><a href="${root}${dirOf(lang)}">${px('page.all')}</a> › ${esc(grade)}</nav>
+<h1>${esc(h1)}</h1>
+<p class="lead">${esc(desc)}</p>
+<ul class="lv-list">${gradeSheets(lang, n).map((s) => sheetCard(lang, root, s)).join('')}</ul>
+<p class="lead">${px('page.gr.note')}</p>
+<h2>${px('page.more')}</h2>
+${levelCards(lang, root, id)}
+<p class="fresh">${px('page.fresh')}</p>`;
+  const indexUrl = `${SITE}/${dirOf(lang)}`;
+  const data = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: plain(h1), description: plain(desc), inLanguage: lang, url: `${SITE}/${dir}` },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: plain(p('page.all')), item: indexUrl },
+        { '@type': 'ListItem', position: 2, name: plain(grade), item: `${SITE}/${dir}` },
+      ],
+    },
+  ];
+  return { path: `${dir}index.html`, html: shell({ lang, level: id, title: p('page.gr.title', { grade }), description: desc, body, css, data }) };
+}
+
 function indexPage(lang: Lang, css: string[]): Page {
   const dir = dirOf(lang);
   const root = '../'.repeat(dir.split('/').length - 1);
@@ -486,7 +570,7 @@ export function worksheetPages(css: string[]): Page[] {
   try {
     return LANGS.flatMap(({ id }) => {
       activate(id);
-      return [indexPage(id, css), ...PAGE_LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css), ...TABLES.map((n) => tablePage(id, n, css))];
+      return [indexPage(id, css), ...PAGE_LEVELS.map((l) => levelPage(id, l.id, css)), gridPage(id, css), ...TABLES.map((n) => tablePage(id, n, css)), ...GRADES.map((n) => gradePage(id, n, css))];
     });
   } finally {
     activate(before);
@@ -495,7 +579,7 @@ export function worksheetPages(css: string[]): Page[] {
 
 /** sitemap.xml: the app's home page and every worksheet page, each with its translations. */
 export function sitemap(): string {
-  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid', ...TABLES.map(tableId)];
+  const levels: (PageId | undefined)[] = [undefined, ...PAGE_LEVELS.map((l) => l.id), 'grid', ...TABLES.map(tableId), ...GRADES.map(gradeId)];
   const urls = levels.flatMap((level) =>
     LANGS.map((l) => {
       const alts = LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.id}" href="${SITE}/${dirOf(a.id, level)}"/>`).join('\n');
